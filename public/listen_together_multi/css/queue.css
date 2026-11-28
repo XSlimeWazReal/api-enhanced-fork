@@ -245,6 +245,7 @@
 
 .lt-person {
   display: flex;
+  cursor: pointer;
   align-items: center;
   gap: 9px;
   padding: 6px 8px;
@@ -252,8 +253,10 @@
   transition: background var(--lt-dur) var(--lt-ease);
 }
 
-.lt-person:hover {
+.lt-person:hover,
+.lt-person:focus-visible {
   background: var(--lt-surface);
+  outline: none;
 }
 
 .lt-person__text {
@@ -437,4 +440,122 @@
   color: var(--lt-warn);
   font-size: 11px;
   line-height: 1.55;
+}
+
+/* ---------- 成员推荐 ---------- */
+
+.lt-membercard__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 10px 0 12px;
+  color: var(--lt-text-3);
+  font-size: 12px;
+}
+
+.lt-membercard__stats b {
+  color: var(--lt-text);
+  font-weight: 600;
+}
+
+.lt-membercard__state {
+  padding: 18px 0;
+  color: var(--lt-text-3);
+  font-size: 12.5px;
+  text-align: center;
+}
+
+.lt-membercard__state.is-error {
+  color: var(--lt-accent-2);
+}
+
+.lt-membercard__group {
+  margin-top: 12px;
+}
+
+.lt-membercard__group h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  color: var(--lt-text-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.lt-membercard__group h3 small {
+  color: var(--lt-text-3);
+  font-weight: 400;
+}
+
+.lt-membercard__group ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lt-membercard__song {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 5px 6px;
+  border-radius: var(--lt-r-sm);
+}
+
+.lt-membercard__song:hover {
+  background: var(--lt-surface);
+}
+
+.lt-membercard__song img {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  border-radius: var(--lt-r-sm);
+  object-fit: cover;
+}
+
+.lt-membercard__song-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.lt-membercard__song-text strong {
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lt-membercard__song-text small {
+  overflow: hidden;
+  color: var(--lt-text-3);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lt-membercard__song-count {
+  flex: 0 0 auto;
+  color: var(--lt-text-3);
+  font-family: var(--lt-font-num);
+  font-size: 11px;
+}
+
+.lt-membercard__empty {
+  margin: 4px 6px;
+  color: var(--lt-text-3);
+  font-size: 12px;
+}
+
+.lt-membercard__more {
+  display: flex;
+  justify-content: center;
+  padding: 12px 0 4px;
 }

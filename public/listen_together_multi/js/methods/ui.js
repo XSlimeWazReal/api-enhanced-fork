@@ -215,6 +215,7 @@
       if (event.key === 'Escape') {
         // 按 DOM/视觉层级从高到低关闭，保证一次 Esc 只关最上面一层
         if (this.landingInfo) return this.dismissLanding()
+        if (this.memberCardOpen) return this.closeMemberCard()
         if (this.debugOpen) return (this.debugOpen = false)
         if (this.settingsOpen) return (this.settingsOpen = false)
         if (this.collectOpen) return this.closeCollectSheet()
@@ -234,6 +235,7 @@
       // 有弹层时不再响应房间快捷键，避免在弹层背后打开另一个弹层
       if (
         this.landingInfo ||
+        this.memberCardOpen ||
         this.debugOpen ||
         this.settingsOpen ||
         this.collectOpen ||

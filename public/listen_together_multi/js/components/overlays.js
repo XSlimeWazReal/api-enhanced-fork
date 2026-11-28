@@ -59,6 +59,10 @@
       template: '#tpl-debug',
     },
 
+    'lt-member-card': {
+      template: '#tpl-member-card',
+    },
+
     'lt-landing': {
       template: '#tpl-landing',
     },

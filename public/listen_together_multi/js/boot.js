@@ -7,7 +7,7 @@
 ;(function () {
   'use strict'
 
-  var VERSION = '101'
+  var VERSION = '102'
   window.LT = window.LT || {}
   window.LT.ASSET_VERSION = VERSION
   var BASES = ['https://fastly.jsdelivr.net/npm/', 'https://unpkg.com/']
@@ -50,6 +50,7 @@
     'js/methods/preview.js',
     'js/methods/lyrics.js',
     'js/methods/chat.js',
+    'js/methods/member.js',
     'js/methods/invite.js',
     'js/methods/ui.js',
     'js/components/shell.js',
