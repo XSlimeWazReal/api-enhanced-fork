@@ -391,6 +391,9 @@
       this._imMembers = []
       this._imMemberMap = new Map()
       this._httpMembers = []
+      this._userListMembers = []
+      this._userListRoomId = ''
+      this._userListLoading = false
       this._landingMembers = []
       this._landingMembersTried = false
       this._imMemberSignature = ''
@@ -587,6 +590,58 @@
       }
     },
 
+    maybeFetchRoomUserList() {
+      const roomId = String(this.roomInfo.roomId || '')
+      if (!roomId || this._userListRoomId === roomId) return
+      if (this._userListLoading) return
+      this.fetchRoomUserList(roomId)
+    },
+
+    async fetchRoomUserList(roomId = this.roomInfo.roomId) {
+      const targetRoom = String(roomId || '')
+      if (!targetRoom || this._userListLoading) return
+      const generation = this.pollGeneration
+      this._userListLoading = true
+      try {
+        const res = await api({
+          url: '/listentogether/multi/match/room/user/list',
+          method: 'post',
+          data: {
+            roomId: targetRoom,
+            cookie: this.getFakeAndroidCookie(),
+          },
+        })
+        if (
+          generation !== this.pollGeneration ||
+          String(this.roomInfo.roomId || '') !== targetRoom
+        )
+          return
+        if (res.data.code !== 200 || !res.data.data) return
+        const dtoList = Array.isArray(res.data.data.multiLtRoomUserDTOList)
+          ? res.data.data.multiLtRoomUserDTOList
+          : []
+        this._userListMembers = dtoList
+          .map((user) => ({
+            uid: String(user.userId || user.uid || ''),
+            nickname: user.nickname || '听友',
+            avatar: user.avatarUrl || user.avatar || '',
+            rcmdSongCount: Number(user.rcmdSongCount) || 0,
+            likeCount: Number(user.likeCount) || 0,
+            follow: !!user.follow,
+            leave: !!user.leave,
+          }))
+          .filter((user) => user.uid)
+        const total = Number(res.data.data.totalUserNum)
+        if (total > 0) this.roomInfo.onlineNums = total
+        this._userListRoomId = targetRoom
+        this.recomputeRoomUsers()
+      } catch (e) {
+        log('warn', 'Room', '完整成员列表加载失败', e?.message || e)
+      } finally {
+        this._userListLoading = false
+      }
+    },
+
     async fetchStatus() {
       if (this.statusFetching) return false
       this.statusFetching = true
@@ -744,6 +799,7 @@
         }
         this.recomputeRoomUsers()
       }
+      this.maybeFetchRoomUserList()
       this.roomInfo.hintText = agg.text || ''
       let nextText = agg.nextText || ''
       if (nextText && agg.nextSongRcmd?.nickname) {

@@ -118,6 +118,11 @@
     /** IM 快照是主来源，HTTP 快照只补充 IM 没下发的成员，避免互相覆盖 */
     recomputeRoomUsers() {
       const merged = new Map()
+      // user/list 是完整成员目录，先放进来；IM/HTTP 快照用于更新在线信息
+      for (const user of this._userListMembers || []) {
+        const uid = util.uidOf(user)
+        if (uid !== '') merged.set(String(uid), user)
+      }
       for (const user of this._imMembers || []) {
         const uid = util.uidOf(user)
         if (uid !== '') merged.set(String(uid), user)

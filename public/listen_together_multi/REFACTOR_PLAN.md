@@ -796,3 +796,13 @@ Demo 链接参数较长：
 - `fetchChat` / `appendChatMessage` 判断贴底时使用 `chatAtBottom || chatNearBottom()`；发送时设置的状态优先。
 - 发送成功后额外调用一次 `scrollChat(true)`，即使历史接口没有返回新消息也回到最新位置。
 - 版本号 `?v=101`。
+
+
+## 38. 完整成员列表（v103）
+
+`/listentogether/multi/match/room/user/list` 返回完整的 `multiLtRoomUserDTOList` 和 `totalUserNum`，实测当前房间 9 人、列表也是 9 人，比 status/IM 的成员子集更适合作为成员目录。
+
+- `recomputeRoomUsers()` 先放 HTTP 完整目录，再叠加 IM 快照、status 快照和落地页成员；完整目录不会被 IM 子集覆盖掉。
+- 进入/恢复房间时请求一次完整目录，设置 `onlineNums = totalUserNum`。
+- IM 仍然用于在线状态/进出房间的实时更新，但不再负责补齐完整成员目录。
+- 版本号 `?v=103`。
