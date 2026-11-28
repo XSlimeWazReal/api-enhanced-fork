@@ -3765,6 +3765,8 @@ type='1009' 获取其 id, 如`/search?keywords= 代码时间 &type=1009`
 
 [在线 demo](/listen_together_multi/)
 
+成员目录与成员推荐：见下方 `12.1 房间成员推荐详情` 和 `12.2 房间成员列表`。
+
 > **Cookie 读取**：demo 只把 `os=android`、`appver` 等伪装字段放在请求 body 的 `cookie` 中，并传 `mergeCookie: 'body'`；服务端会把请求头里的完整 Cookie（含 HttpOnly 的 `MUSIC_U`）合并进来，同名条目以 body 为准。因此用 Cookie-Editor 导入时只需要把 Cookie 的 Domain 改成当前站点，**不需要取消 HttpOnly 勾选**。
 
 > **⚠️ 两套接口（普通房 / 特殊房）**
@@ -4161,6 +4163,18 @@ data.nextAddSongDuration: 0   // 单位秒；创建成功时为 0（可加歌）
 >
 > 实测成员 `rcmdSongCount=7937`，实际可返回 7859 条（78 条差异来自服务端过滤/删除等）。建议客户端用 `size=1000`；需要一次拿全时可用 `size=7937` 或 `7999`，但要接受约 3.5 MB 响应。
 
+**调用例子 :**
+
+```text
+/listentogether/multi/match/room/user/info?roomId=<roomId>&userId=<uid>&page=%7B%22size%22%3A1000%2C%22cursor%22%3A%22%22%7D
+```
+
+一次拿全 7859 条：
+
+```text
+/listentogether/multi/match/room/user/info?roomId=<roomId>&userId=<uid>&page=%7B%22size%22%3A7937%2C%22cursor%22%3A%22%22%7D
+```
+
 **返回关键字段 :**
 
 ```js
@@ -4199,6 +4213,12 @@ data.nextAddSongDuration: 0   // 单位秒；创建成功时为 0（可加歌）
 **接口地址 :** `/listentogether/multi/match/room/user/list`
 
 **必选参数 :** `roomId` : 一起听房间 ID
+
+**调用例子 :**
+
+```text
+/listentogether/multi/match/room/user/list?roomId=<roomId>
+```
 
 **返回关键字段 :**
 
