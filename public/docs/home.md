@@ -4148,6 +4148,7 @@ data.nextAddSongDuration: 0   // 单位秒；创建成功时为 0（可加歌）
 **可选参数 :**
 - `page` : JSON 字符串，例如 `{"size":30,"cursor":""}`；也可以直接传 `size`、`cursor`
 - 不传时默认 `{"size":30,"cursor":""}`
+- 实测 `size` 可以放大到 1000：一个 `rcmdSongCount=7937` 的成员实际返回 7859 首歌，`size=1000` 共 8 页且无重复；`size=8000` 会返回空页，建议不要超过 5000
 
 **返回关键字段 :**
 

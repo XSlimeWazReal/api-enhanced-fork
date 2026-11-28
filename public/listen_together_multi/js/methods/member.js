@@ -105,7 +105,7 @@
       }
 
       const page = JSON.stringify({
-        size: 20,
+        size: 1000,
         cursor: reset ? '' : this.memberCardCursor,
       })
       try {
