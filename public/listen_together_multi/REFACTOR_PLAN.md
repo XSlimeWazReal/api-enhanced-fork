@@ -274,15 +274,15 @@ listen_together_multi/
 
 已完成 P0–P4 主体，P5 部分完成：
 
-| 阶段 | 状态 | 说明 |
-| --- | --- | --- |
-| P0 基座 | ✅ | 目录拆分、模板片段、设计令牌、CDN 失败兜底、mock 预览 |
-| P1 观感与响应式 | ✅ | 深色优先 + 浅色主题、封面氛围光、四断点栅格、登录/大厅重做 |
-| P2 房间核心 | ✅ | 主舞台播放器、待播 / 已播、成员、分享、冷却倒计时 |
-| P3 聊天 | ✅ | 聊天 dock / 手机分区、上拉补历史、草稿、100 字、Ctrl+Enter、Emoji/颜文字/表情包、@提及 |
-| P4 体验与发现 | ⏳ 部分 | 已做：歌词、沉浸、音量滚轮、Media Session、快捷键、诊断导出、邀请面板、落地预览、搜索分页与历史。未做：搜索页 / 歌单·专辑浏览 |
-| P5 打磨 | ⏳ 部分 | 已有空态/骨架/Toast/减少动效；a11y 仍可继续（aria-label 覆盖、对比度细调） |
-| P6+ 大模块 | ⛔ 未做 | 私信、图片/GIF 上传、自定义皮肤（见 README 说明） |
+| 阶段            | 状态    | 说明                                                                                                                          |
+| --------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| P0 基座         | ✅      | 目录拆分、模板片段、设计令牌、CDN 失败兜底、mock 预览                                                                         |
+| P1 观感与响应式 | ✅      | 深色优先 + 浅色主题、封面氛围光、四断点栅格、登录/大厅重做                                                                    |
+| P2 房间核心     | ✅      | 主舞台播放器、待播 / 已播、成员、分享、冷却倒计时                                                                             |
+| P3 聊天         | ✅      | 聊天 dock / 手机分区、上拉补历史、草稿、100 字、Ctrl+Enter、Emoji/颜文字/表情包、@提及                                        |
+| P4 体验与发现   | ⏳ 部分 | 已做：歌词、沉浸、音量滚轮、Media Session、快捷键、诊断导出、邀请面板、落地预览、搜索分页与历史。未做：搜索页 / 歌单·专辑浏览 |
+| P5 打磨         | ⏳ 部分 | 已有空态/骨架/Toast/减少动效；a11y 仍可继续（aria-label 覆盖、对比度细调）                                                    |
+| P6+ 大模块      | ⛔ 未做 | 私信、图片/GIF 上传、自定义皮肤（见 README 说明）                                                                             |
 
 与计划的偏差：
 
@@ -295,47 +295,47 @@ listen_together_multi/
 
 ## 11. 第二轮问题修复（按反馈）
 
-| 反馈 | 处理 |
-| --- | --- |
-| 图片显示用原图 | 新增 `util.imageUrl()`，按展示尺寸拼 `?param=WxH`（封面 96/128/640、头像 72/96、氛围光 240），网易云域名以外的 URL 原样返回 |
-| 选歌没有预览 | 选歌弹窗内置试听：标准音质、播放/暂停、**可拖动进度**、试听片段标记；换歌自动切换，关窗停止 |
-| 选歌界面长宽波动 | 弹窗固定 `560 × min(660, 88dvh)`，结果区独立滚动，选中卡片与试听条固定在底部 |
-| 展开歌词出现滚动条 | `.lt-app` 修正 `100dvh` 覆盖顺序；舞台隐藏内部滚动条；歌词展开时用 `.has-lyrics` 收紧播放器；歌词自身内部滚动 |
+| 反馈                | 处理                                                                                                                                      |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| 图片显示用原图      | 新增 `util.imageUrl()`，按展示尺寸拼 `?param=WxH`（封面 96/128/640、头像 72/96、氛围光 240），网易云域名以外的 URL 原样返回               |
+| 选歌没有预览        | 选歌弹窗内置试听：标准音质、播放/暂停、**可拖动进度**、试听片段标记；换歌自动切换，关窗停止                                               |
+| 选歌界面长宽波动    | 弹窗固定 `560 × min(660, 88dvh)`，结果区独立滚动，选中卡片与试听条固定在底部                                                              |
+| 展开歌词出现滚动条  | `.lt-app` 修正 `100dvh` 覆盖顺序；舞台隐藏内部滚动条；歌词展开时用 `.has-lyrics` 收紧播放器；歌词自身内部滚动                             |
 | IM 漏 30000 / 30008 | 在 `match.js` 消费 IM 广播：30000 直接对齐播放状态，30008 更新计数并防抖校准，30005 刷新成员，聊天消息触发一次历史拉取；HTTP 轮询保留兜底 |
-| 已登录仍轮询二维码 | 登录组件改为「先查登录态、未登录才扫码」；`login()` 并发去重；登录成功后立即停止二维码轮询；预览模式下不请求登录态 |
+| 已登录仍轮询二维码  | 登录组件改为「先查登录态、未登录才扫码」；`login()` 并发去重；登录成功后立即停止二维码轮询；预览模式下不请求登录态                        |
 
 ---
 
 ## 12. 第三轮问题修复（按反馈）
 
-| 反馈 | 处理 |
-| --- | --- |
-| IM 启用后仍在轮询聊天历史，费流量 | `startPolling` 在 `imConnected` 时跳过 `fetchChat`；连接成功先拉一次，之后靠 IM 推送 |
-| 想把 IM 的聊天消息增量并入 | `appendImChatMessage()` 解析 `serverExt`（msgId / userId / nickname / avatarUrl）+ `msg.text`，复用 `mapChatRecord` 生成消息，`appendChatMessage()` 去重后直接插入并处理未读；解析失败才回退历史拉取 |
-| 怀疑 body#3 是纯文本、调试面板乱码 | 确认 body#3 即文本；新增 `util.fixMojibake()`，严格 UTF-8 解码还原 latin1 形式的文本，非法序列保持原样 |
-| Firefox 选音质时随进度刷新闪烁 | 原生 `<select>` 换成自定义菜单（按钮 + `lt-menu` 弹层），不再让原生控件参与高频重渲染；点击外部 / Esc 关闭 |
-| 选中歌曲后列表立刻消失 | 去掉 `selectSong()` 里清空 `songResults` 的逻辑，列表保留并高亮选中项 |
+| 反馈                               | 处理                                                                                                                                                                                                 |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| IM 启用后仍在轮询聊天历史，费流量  | `startPolling` 在 `imConnected` 时跳过 `fetchChat`；连接成功先拉一次，之后靠 IM 推送                                                                                                                 |
+| 想把 IM 的聊天消息增量并入         | `appendImChatMessage()` 解析 `serverExt`（msgId / userId / nickname / avatarUrl）+ `msg.text`，复用 `mapChatRecord` 生成消息，`appendChatMessage()` 去重后直接插入并处理未读；解析失败才回退历史拉取 |
+| 怀疑 body#3 是纯文本、调试面板乱码 | 确认 body#3 即文本；新增 `util.fixMojibake()`，严格 UTF-8 解码还原 latin1 形式的文本，非法序列保持原样                                                                                               |
+| Firefox 选音质时随进度刷新闪烁     | 原生 `<select>` 换成自定义菜单（按钮 + `lt-menu` 弹层），不再让原生控件参与高频重渲染；点击外部 / Esc 关闭                                                                                           |
+| 选中歌曲后列表立刻消失             | 去掉 `selectSong()` 里清空 `songResults` 的逻辑，列表保留并高亮选中项                                                                                                                                |
 
 ---
 
 ## 13. 第四轮问题修复（按反馈）
 
-| 反馈 | 处理 |
-| --- | --- |
+| 反馈               | 处理                                                                                                                                                                                             |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 自定义表情无法删除 | 新增后端模块 `module/social_emoji_cancel.js`（`/social/emoji/cancel`，payload `emojiIds: "[id]"`）；表情面板里可删除的贴纸显示 ×，两段式确认后同时清理本地收藏与网易云自定义表情；内置表情不可删 |
-| 表情显示太小 | 消息内贴纸 104px → `clamp(140px, 42vw, 192px)`，纯贴纸消息去掉气泡底；面板网格 38px → 64px（移动端 56px），面板可视区加高 |
-| 「刷新成员」不该有 | 移除成员区刷新按钮；成员列表改为 IM 优先：`applyStatus` 在 IM 已建立成员列表时不再用 HTTP 快照覆盖，头部改为「IM 实时 / HTTP 快照」来源标识，未连接时仍可在底部手动连接 IM |
+| 表情显示太小       | 消息内贴纸 104px → `clamp(140px, 42vw, 192px)`，纯贴纸消息去掉气泡底；面板网格 38px → 64px（移动端 56px），面板可视区加高                                                                        |
+| 「刷新成员」不该有 | 移除成员区刷新按钮；成员列表改为 IM 优先：`applyStatus` 在 IM 已建立成员列表时不再用 HTTP 快照覆盖，头部改为「IM 实时 / HTTP 快照」来源标识，未连接时仍可在底部手动连接 IM                       |
 
 ---
 
 ## 14. 成员人数与快照截断
 
-| 现象 | 原因 | 处理 |
-| --- | --- | --- |
-| 房间 20 人却只显示 6 人 | 30005 的 `content.onlineNums = 20`，但 `onlineUserInfos` 只下发 6 条（服务端截断） | 人数以 `onlineNums` 为准，列表显示「已获取 N / 总数」，并提示还有多少人未下发 |
-| IM 与 HTTP 互相覆盖 | HTTP 状态每 30s 用残缺快照整体替换列表 | 改为按 uid 合并：IM 条目优先，HTTP 只补充 IM 没有的成员；IM 断开时释放成员所有权 |
-| 30005 昵称乱码 | NIM 文本按 latin1 交付 UTF-8 字节 | 解析 JSON 前先 `util.fixMojibake()` 修复整段 payload，昵称再兜底一次 |
-| 图片 http 链接 | 网易云有时返回 `http://` | `imageUrl()` 统一升级为 `https://`，避免 HTTPS 部署被 mixed content 拦截 |
+| 现象                    | 原因                                                                               | 处理                                                                             |
+| ----------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| 房间 20 人却只显示 6 人 | 30005 的 `content.onlineNums = 20`，但 `onlineUserInfos` 只下发 6 条（服务端截断） | 人数以 `onlineNums` 为准，列表显示「已获取 N / 总数」，并提示还有多少人未下发    |
+| IM 与 HTTP 互相覆盖     | HTTP 状态每 30s 用残缺快照整体替换列表                                             | 改为按 uid 合并：IM 条目优先，HTTP 只补充 IM 没有的成员；IM 断开时释放成员所有权 |
+| 30005 昵称乱码          | NIM 文本按 latin1 交付 UTF-8 字节                                                  | 解析 JSON 前先 `util.fixMojibake()` 修复整段 payload，昵称再兜底一次             |
+| 图片 http 链接          | 网易云有时返回 `http://`                                                           | `imageUrl()` 统一升级为 `https://`，避免 HTTPS 部署被 mixed content 拦截         |
 
 ### 14.1 30005 是否分批？——不是
 
@@ -348,6 +348,7 @@ listen_together_multi/
 结论：服务端对该事件做了硬截断（或只下发「活跃/可见」子集），不是分页、分片，也不是前端合并丢人。`landing/info` 返回的是 `inviter + others`，反而更少。
 
 因此已做：
+
 1. 人数用 `onlineNums`；名单显示「已获取 N / 在线 M」，并明确「服务端只提供部分名单」；
 2. 三路合并（IM 30005 优先 → HTTP 状态 → 邀请页），能多拿一个是一个；
 3. 修复邀请预览页之前没解析 `inviter/others` 导致成员为空的问题。
@@ -393,13 +394,25 @@ listen_together_multi/
 `mutual/follows/get/v2` 的响应结构是：
 
 ```json
-{ "data": {
-  "mutualFollowLists": [
-    { "userInfo": { "userId": 8815511246, "nickname": "...", "avatarUrl": "..." },
-      "online": true, "inRoom": false, "recommendReasons": ["在线"] }
-  ],
-  "multiGroupLists": [], "aiRobots": [], "liveRoomRcmdLists": null
-} }
+{
+  "data": {
+    "mutualFollowLists": [
+      {
+        "userInfo": {
+          "userId": 8815511246,
+          "nickname": "...",
+          "avatarUrl": "..."
+        },
+        "online": true,
+        "inRoom": false,
+        "recommendReasons": ["在线"]
+      }
+    ],
+    "multiGroupLists": [],
+    "aiRobots": [],
+    "liveRoomRcmdLists": null
+  }
+}
 ```
 
 之前只认 `users / follows / friendList / ...`，完全没匹配 `mutualFollowLists`，所以面板永远是空的。
@@ -556,53 +569,53 @@ listen_together_multi/
 
 ### 26.1 播放 / 音频
 
-| 问题 | 原因 | 修复 |
-| --- | --- | --- |
-| 点暂停后音乐继续播放，暂停后点页面任意位置还会自动恢复 | `body` 上的 `unlockAudio` 只要发现 `audio.paused` 就调用 `play()`，暂停按钮的同一次点击冒泡到 `body` 后立即又播放；自动播放被拦截与用户主动暂停无法区分 | 新增 `localPaused`：`togglePlay()` 暂停时置位、播放/切歌时清除；`unlockAudio` 只在非主动暂停、非播放结束且状态不是 PAUSE 时尝试解锁 |
-| 在选歌弹窗里试听后继续输入关键词，试听条消失但声音还在，房间被持续静音 | `onSongInput()` 清空 `selectedSong`（试听条 `v-if` 依赖它），却没有停止 `#previewAudio`；`syncPreviewAudio()` 继续按“试听中”静音房间 | 输入变化时若存在试听则调用 `stopPreview()`；切换试听歌曲时先暂停并清空旧音源，避免新音源加载/失败期间旧歌继续响 |
-| 音质切换与切歌并发后，进度条、时间、播放图标永久冻结 | `audioSwitching` 只由 `onLevelChange()` 的 `onloadedmetadata` 清理，切歌会覆盖该回调 | `loadAudioForSong()` 开头清理旧回调和 `audioSwitching`；音质切换增加代际令牌与 10s 兜底，旧请求/旧回调直接丢弃 |
-| 切歌时上一首会继续播放到新音源返回（高音质失败时可能十几秒） | `loadAudioForSong()` 要等 `/song/url/v1` 返回后才 `pause()` | 进入切歌流程立即暂停并清掉旧 src 状态，同时重置进度与时长 |
-| 静音后刷新页面音量变成 100%，滑块拖到 0 后按静音恢复到硬编码 70% | `loadVolume()` 把 `0` 当成“未设置”；取消静音只用内存里的 `_volumeBeforeMute` | `loadVolume()` 只把空字符串视为未设置并接受 0；记住最后一次非零音量到 `audio_volume_before_mute`，刷新后也能恢复 |
-| 系统媒体键的 play/pause 实际是 toggle | 两个 handler 都调用 `togglePlay()` | play 只在暂停时播放，pause 只在播放时暂停，并补充状态判断 |
-| 连续 3 次心跳失败后轮询永久停止，刷新房间也救不回来 | `checkFailures()` 只 `stopPolling()`，成功路径没有恢复 | `fetchStatus()` 成功后若房间仍存在且未在轮询，自动 `startPolling()`；手动刷新/回到前台即可恢复 |
+| 问题                                                                   | 原因                                                                                                                                                    | 修复                                                                                                                                |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| 点暂停后音乐继续播放，暂停后点页面任意位置还会自动恢复                 | `body` 上的 `unlockAudio` 只要发现 `audio.paused` 就调用 `play()`，暂停按钮的同一次点击冒泡到 `body` 后立即又播放；自动播放被拦截与用户主动暂停无法区分 | 新增 `localPaused`：`togglePlay()` 暂停时置位、播放/切歌时清除；`unlockAudio` 只在非主动暂停、非播放结束且状态不是 PAUSE 时尝试解锁 |
+| 在选歌弹窗里试听后继续输入关键词，试听条消失但声音还在，房间被持续静音 | `onSongInput()` 清空 `selectedSong`（试听条 `v-if` 依赖它），却没有停止 `#previewAudio`；`syncPreviewAudio()` 继续按“试听中”静音房间                    | 输入变化时若存在试听则调用 `stopPreview()`；切换试听歌曲时先暂停并清空旧音源，避免新音源加载/失败期间旧歌继续响                     |
+| 音质切换与切歌并发后，进度条、时间、播放图标永久冻结                   | `audioSwitching` 只由 `onLevelChange()` 的 `onloadedmetadata` 清理，切歌会覆盖该回调                                                                    | `loadAudioForSong()` 开头清理旧回调和 `audioSwitching`；音质切换增加代际令牌与 10s 兜底，旧请求/旧回调直接丢弃                      |
+| 切歌时上一首会继续播放到新音源返回（高音质失败时可能十几秒）           | `loadAudioForSong()` 要等 `/song/url/v1` 返回后才 `pause()`                                                                                             | 进入切歌流程立即暂停并清掉旧 src 状态，同时重置进度与时长                                                                           |
+| 静音后刷新页面音量变成 100%，滑块拖到 0 后按静音恢复到硬编码 70%       | `loadVolume()` 把 `0` 当成“未设置”；取消静音只用内存里的 `_volumeBeforeMute`                                                                            | `loadVolume()` 只把空字符串视为未设置并接受 0；记住最后一次非零音量到 `audio_volume_before_mute`，刷新后也能恢复                    |
+| 系统媒体键的 play/pause 实际是 toggle                                  | 两个 handler 都调用 `togglePlay()`                                                                                                                      | play 只在暂停时播放，pause 只在播放时暂停，并补充状态判断                                                                           |
+| 连续 3 次心跳失败后轮询永久停止，刷新房间也救不回来                    | `checkFailures()` 只 `stopPolling()`，成功路径没有恢复                                                                                                  | `fetchStatus()` 成功后若房间仍存在且未在轮询，自动 `startPolling()`；手动刷新/回到前台即可恢复                                      |
 
 ### 26.2 聊天 / IM
 
-| 问题 | 原因 | 修复 |
-| --- | --- | --- |
-| 4 秒内连续发两条相同内容，第二条永远不显示（刷新后也没有） | 内容级去重对所有消息生效，而不只是系统/互动消息 | 普通消息只在「IM 与历史回填」跨来源时按内容去重；同来源重复消息按 id 保留。系统/互动消息仍按「文本 + 4s」去重 |
-| 互动消息在 IM 与历史里 id 不一致，仍可能重复 | `serverExt.serverSeq` 从未使用 | `mapChatRecord()` 与 IM 增量都优先 `serverExt.msgId || serverExt.serverSeq`，两条路径生成同一个 id |
-| 退出/重新匹配后，旧房间的聊天、cursor 写进新房间 | `fetchChat` / `loadMoreChat` 在 `await` 后不校验房间与代际 | 记录发起时的 `roomId + pollGeneration`，返回后不一致直接丢弃；`loadMoreChat` 同样不再写入旧 cursor |
-| 未读数把系统通知、互动消息、自己发的消息都算进去 | 轮询路径按“新增条数”直接累加 | 只统计 `!isSystem && !isMeUid(sendUid)` 的普通消息，未读分隔线定位到第一条未读普通消息 |
-| 日志页签打开时聊天不可见，但新消息被当作已读 | 可见性判断只看 `chatOpen/pane/宽度` | 可见性增加 `chatTab === 'chat'` 条件（历史与 IM 两条路径都改） |
-| IM 已连接仍在每 5 秒轮询聊天历史 | `startPolling()` 的聊天分支没有判断 `imConnected`（与文档/README 描述不一致） | IM 连接时跳过聊天轮询，断开后自动恢复 |
-| 30005 成员用 `userId` / `id` 下发时成员全部丢失 | 存的是 `user.uid`（undefined），合并时按 uid 再取一次 | 存归一化后的 String uid，重建 Map 也用同一个 key |
-| 成员改名/换头像后列表不更新 | 成员签名只比较 uid 集合 | 签名加入昵称与头像，变化时重新 `recomputeRoomUsers()` |
+| 问题                                                       | 原因                                                                          | 修复                                                                                                          |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| 4 秒内连续发两条相同内容，第二条永远不显示（刷新后也没有） | 内容级去重对所有消息生效，而不只是系统/互动消息                               | 普通消息只在「IM 与历史回填」跨来源时按内容去重；同来源重复消息按 id 保留。系统/互动消息仍按「文本 + 4s」去重 |
+| 互动消息在 IM 与历史里 id 不一致，仍可能重复               | `serverExt.serverSeq` 从未使用                                                | `mapChatRecord()` 与 IM 增量都优先 `serverExt.msgId                                                           |     | serverExt.serverSeq`，两条路径生成同一个 id |
+| 退出/重新匹配后，旧房间的聊天、cursor 写进新房间           | `fetchChat` / `loadMoreChat` 在 `await` 后不校验房间与代际                    | 记录发起时的 `roomId + pollGeneration`，返回后不一致直接丢弃；`loadMoreChat` 同样不再写入旧 cursor            |
+| 未读数把系统通知、互动消息、自己发的消息都算进去           | 轮询路径按“新增条数”直接累加                                                  | 只统计 `!isSystem && !isMeUid(sendUid)` 的普通消息，未读分隔线定位到第一条未读普通消息                        |
+| 日志页签打开时聊天不可见，但新消息被当作已读               | 可见性判断只看 `chatOpen/pane/宽度`                                           | 可见性增加 `chatTab === 'chat'` 条件（历史与 IM 两条路径都改）                                                |
+| IM 已连接仍在每 5 秒轮询聊天历史                           | `startPolling()` 的聊天分支没有判断 `imConnected`（与文档/README 描述不一致） | IM 连接时跳过聊天轮询，断开后自动恢复                                                                         |
+| 30005 成员用 `userId` / `id` 下发时成员全部丢失            | 存的是 `user.uid`（undefined），合并时按 uid 再取一次                         | 存归一化后的 String uid，重建 Map 也用同一个 key                                                              |
+| 成员改名/换头像后列表不更新                                | 成员签名只比较 uid 集合                                                       | 签名加入昵称与头像，变化时重新 `recomputeRoomUsers()`                                                         |
 
 ### 26.3 房间 / 匹配 / 队列
 
-| 问题 | 原因 | 修复 |
-| --- | --- | --- |
-| 公房加歌冷却永远不出现，按钮一直可点 | 从 `res.data.nextAddSongDuration` 读，实际在 `res.data.data.nextAddSongDuration`；`status/get` 也完全没读 | 心跳/创建/加入/匹配接受/`applyStatus` 统一读 `data.nextAddSongDuration`，由现有 watcher 转成倒计时 |
-| 退出房间/重新匹配时，在途的心跳或 status 响应把房间“恢复”出来，甚至开始播放旧歌 | `stopPolling()` 只停止调度，不取消在途请求；`applyStatus()` 无条件相信响应 | `heartbeat` / `fetchStatus` 捕获 `pollGeneration`，响应回来代际不一致直接丢弃；退出/重新匹配会递增代际 |
-| 换房后已播列表/待播队列短暂显示上一个房间的数据，分页还会带旧 cursor | `fetchPlayed` / `fetchFullQueue` 没有响应后的房间校验 | 捕获发起时的 `roomId + pollGeneration`，每个 `await` 后校验；不一致立即停止，不写 cursor/队列 |
-| 取消匹配后，在途的 `/match` 响应又把状态改回匹配中并重启轮询；匹配失败时 `isMatching` 卡死 | `requestMatch()` 没有生命周期令牌；失败分支只关 SSE 不清理状态/轮询 | 引入 `_matchEpoch`：开始/取消匹配递增，所有 `await` 后校验；新增 `failMatch()` 统一清理 `isMatching`、定时器、SSE 与轮询；SSE 15s 不 connected 也会超时退出 |
-| 邀请接口失败仍提示「已发送」 | 返回结构是 `data.result` 布尔 + `failedMessage`，代码判断 `data !== false` 且读 `failedMsg` | 改为 `data.result !== false`，失败时展示 `failedMessage`；群聊人数改读 `groupMemberNum` |
-| 分享落地页不显示当前歌曲，已结束房间仍能点加入 | 官方返回扁平 `songData` / `roomStatus`，代码只认 `snapshot.playSong`；邀请人 uid 回退也漏了 `inviter.uid` | `normalizeLanding()` 兼容 `songData`（名称/歌手/专辑封面）与 `roomStatus`；`inviterUid` 依次回退 URL → `inviter.uid` → `firstUserId`；非 `AVAILABLE` 时显示提示并禁用加入 |
-| 快速切换歌单时，新歌单首屏被丢弃，旧歌单第二页串进新歌单 | 共用 `activePlaylistLoading` 同时阻塞新请求且不能取消旧请求 | 引入 `_playlistEpoch`，换歌单/返回/重置递增；旧响应不再写列表、offset、loading |
-| 双击「创建房间 / 确认加入」会创建两个房间或发送两次 ack | 按钮只按空字段禁用，没有在途状态 | 增加 `creatingRoom` / `joiningRoom`，请求期间禁用按钮并显示「创建中/加入中」 |
+| 问题                                                                                       | 原因                                                                                                      | 修复                                                                                                                                                                      |
+| ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 公房加歌冷却永远不出现，按钮一直可点                                                       | 从 `res.data.nextAddSongDuration` 读，实际在 `res.data.data.nextAddSongDuration`；`status/get` 也完全没读 | 心跳/创建/加入/匹配接受/`applyStatus` 统一读 `data.nextAddSongDuration`，由现有 watcher 转成倒计时                                                                        |
+| 退出房间/重新匹配时，在途的心跳或 status 响应把房间“恢复”出来，甚至开始播放旧歌            | `stopPolling()` 只停止调度，不取消在途请求；`applyStatus()` 无条件相信响应                                | `heartbeat` / `fetchStatus` 捕获 `pollGeneration`，响应回来代际不一致直接丢弃；退出/重新匹配会递增代际                                                                    |
+| 换房后已播列表/待播队列短暂显示上一个房间的数据，分页还会带旧 cursor                       | `fetchPlayed` / `fetchFullQueue` 没有响应后的房间校验                                                     | 捕获发起时的 `roomId + pollGeneration`，每个 `await` 后校验；不一致立即停止，不写 cursor/队列                                                                             |
+| 取消匹配后，在途的 `/match` 响应又把状态改回匹配中并重启轮询；匹配失败时 `isMatching` 卡死 | `requestMatch()` 没有生命周期令牌；失败分支只关 SSE 不清理状态/轮询                                       | 引入 `_matchEpoch`：开始/取消匹配递增，所有 `await` 后校验；新增 `failMatch()` 统一清理 `isMatching`、定时器、SSE 与轮询；SSE 15s 不 connected 也会超时退出               |
+| 邀请接口失败仍提示「已发送」                                                               | 返回结构是 `data.result` 布尔 + `failedMessage`，代码判断 `data !== false` 且读 `failedMsg`               | 改为 `data.result !== false`，失败时展示 `failedMessage`；群聊人数改读 `groupMemberNum`                                                                                   |
+| 分享落地页不显示当前歌曲，已结束房间仍能点加入                                             | 官方返回扁平 `songData` / `roomStatus`，代码只认 `snapshot.playSong`；邀请人 uid 回退也漏了 `inviter.uid` | `normalizeLanding()` 兼容 `songData`（名称/歌手/专辑封面）与 `roomStatus`；`inviterUid` 依次回退 URL → `inviter.uid` → `firstUserId`；非 `AVAILABLE` 时显示提示并禁用加入 |
+| 快速切换歌单时，新歌单首屏被丢弃，旧歌单第二页串进新歌单                                   | 共用 `activePlaylistLoading` 同时阻塞新请求且不能取消旧请求                                               | 引入 `_playlistEpoch`，换歌单/返回/重置递增；旧响应不再写列表、offset、loading                                                                                            |
+| 双击「创建房间 / 确认加入」会创建两个房间或发送两次 ack                                    | 按钮只按空字段禁用，没有在途状态                                                                          | 增加 `creatingRoom` / `joiningRoom`，请求期间禁用按钮并显示「创建中/加入中」                                                                                              |
 
 ### 26.4 响应式 / 交互
 
-| 问题 | 原因 | 修复 |
-| --- | --- | --- |
-| 横屏手机上选歌弹窗的「取消/添加」按钮在视口外，无法加歌 | `.lt-modal__foot` 被写在 `.lt-picker` body 内部，body `overflow:hidden` 把它裁掉 | footer 移出 body，成为 modal 的直接子元素；矮屏下弹窗占满可用高度、压缩已选卡片与试听元信息，保证列表至少露出一行、footer 与试听条可见 |
-| 横屏手机上顶栏房间菜单被底部 tabbar 盖住，「退出房间/调试」点不到 | `.lt-topbar{z-index:40}` 低于 `.lt-tabbar{z-index:50}`，菜单的 z-index 被困在顶栏层叠上下文里 | 顶栏提高到 60；菜单限制 `max-height` 并可滚动 |
-| 大厅「允许陌生人加入」开关点击无效 | `<label>` 包着开关，开关自己 `@click` 切换一次，label 又把点击转发给 input 再切一次 | 去掉开关上的 `@click`，统一用 `v-model` 驱动 checkbox，由 label 激活 |
-| 横屏手机打开表情面板后输入框/发送键被挤出聊天区，无法发消息也无法关面板 | 表情面板以普通流占据 composer 高度，聊天区 `overflow:hidden` | 矮屏下表情面板改为绝对定位浮在输入区上方，不再参与 composer 高度；composer 不裁剪浮层 |
-| 打开设置等弹层后按 `/` 会在背后打开选歌弹窗；Esc 层级混乱 | 全局快捷键没有“有弹层”判断，Esc 顺序与 DOM 层叠顺序不一致 | 有任意 overlay 时禁用房间快捷键；Esc 按视觉层叠从高到低关闭；忽略 IME 组合中的 Esc |
-| 触屏上自己的待播歌曲删除按钮不可见但可点，容易误删 | `.lt-track__del{opacity:0}` 只靠 hover/focus 显示 | `@media (hover:none)` 下常驻 0.55 透明度，按下时 1 |
-| 刘海屏横屏时顶栏/底栏贴边控件进入安全区 | 只定义了底部安全区 | 增加 `--lt-safe-l/r`，顶栏与 tabbar 使用 `max()` 留出左右安全区 |
+| 问题                                                                    | 原因                                                                                          | 修复                                                                                                                                   |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| 横屏手机上选歌弹窗的「取消/添加」按钮在视口外，无法加歌                 | `.lt-modal__foot` 被写在 `.lt-picker` body 内部，body `overflow:hidden` 把它裁掉              | footer 移出 body，成为 modal 的直接子元素；矮屏下弹窗占满可用高度、压缩已选卡片与试听元信息，保证列表至少露出一行、footer 与试听条可见 |
+| 横屏手机上顶栏房间菜单被底部 tabbar 盖住，「退出房间/调试」点不到       | `.lt-topbar{z-index:40}` 低于 `.lt-tabbar{z-index:50}`，菜单的 z-index 被困在顶栏层叠上下文里 | 顶栏提高到 60；菜单限制 `max-height` 并可滚动                                                                                          |
+| 大厅「允许陌生人加入」开关点击无效                                      | `<label>` 包着开关，开关自己 `@click` 切换一次，label 又把点击转发给 input 再切一次           | 去掉开关上的 `@click`，统一用 `v-model` 驱动 checkbox，由 label 激活                                                                   |
+| 横屏手机打开表情面板后输入框/发送键被挤出聊天区，无法发消息也无法关面板 | 表情面板以普通流占据 composer 高度，聊天区 `overflow:hidden`                                  | 矮屏下表情面板改为绝对定位浮在输入区上方，不再参与 composer 高度；composer 不裁剪浮层                                                  |
+| 打开设置等弹层后按 `/` 会在背后打开选歌弹窗；Esc 层级混乱               | 全局快捷键没有“有弹层”判断，Esc 顺序与 DOM 层叠顺序不一致                                     | 有任意 overlay 时禁用房间快捷键；Esc 按视觉层叠从高到低关闭；忽略 IME 组合中的 Esc                                                     |
+| 触屏上自己的待播歌曲删除按钮不可见但可点，容易误删                      | `.lt-track__del{opacity:0}` 只靠 hover/focus 显示                                             | `@media (hover:none)` 下常驻 0.55 透明度，按下时 1                                                                                     |
+| 刘海屏横屏时顶栏/底栏贴边控件进入安全区                                 | 只定义了底部安全区                                                                            | 增加 `--lt-safe-l/r`，顶栏与 tabbar 使用 `max()` 留出左右安全区                                                                        |
 
 ### 26.5 验收
 
@@ -679,7 +692,6 @@ listen_together_multi/
 
 验收：关闭/重开匹配用歌弹窗后点播放，`preview.songId` 正确、`preview.url` 重新获取、`previewAudio.src` 有值。版本号 `?v=89`。
 
-
 ## 30. 日志分级与模块过滤（v90）
 
 原来日志只有 `tag` + 文本，失败、警告、普通同步混在一起，排查时很难快速定位。
@@ -696,10 +708,10 @@ listen_together_multi/
 - `?mock=1` 预览数据包含 info / debug / warn 示例，方便验收。
 - 版本号 `?v=91`。
 
-
 ## 31. HTTP / IM 调试日志与 JSON 查看器（v92）
 
 需求：WS 面板里的 IM 原始帧太难看；HTTP 请求也要能进日志。调试默认关闭，开启后：
+
 - HTTP：请求和响应（含 method/url/params/data/status/duration/response）通过 axios 拦截器记录；`api` 和全局 `axios` 都覆盖。
 - IM：`handleImMessage` 解析前后记录 `{ type, content, payload, msg }`。
 - 敏感字段（cookie / set-cookie / authorization / token / MUSIC_U / __csrf 等）统一脱敏；数组/深度有上限。
@@ -735,7 +747,6 @@ listen_together_multi/
 
 注意：新增/删除模板时同步更新 `views/manifest.json`，并 bump `boot.js` 的 `VERSION` 与 `index.html` 的 `?v=`。
 
-
 ## 34. Demo 分享链接压缩与官方打开入口（v98）
 
 Demo 链接参数较长：
@@ -746,13 +757,12 @@ Demo 链接参数较长：
 
 分享面板增加可选的「压缩链接」开关：
 
-- roomId 的 UUID（128bit）、时间戳（44bit）、inviterUid（38bit）拼成一个大整数，再用 **URL-safe base64（A-Z a-z 0-9 - _）** 编码，并加 `v1` 前缀；不使用 `+ / =`。
+- roomId 的 UUID（128bit）、时间戳（44bit）、inviterUid（38bit）拼成一个大整数，再用 **URL-safe base64（A-Z a-z 0-9 - \_）** 编码，并加 `v1` 前缀；不使用 `+ / =`。
 - 字符集是 `A-Z a-z 0-9 - _`，比 ha.mr 的字符集保守，微信/QQ/微博不会把链接截断；同时兼容 v97 的纯 base36 旧链接。
 - 压缩后是 `?r=v1<base64url>`，约 37 字符；开关关闭时仍输出可读的原始参数。
 - 落地页同时识别 `?r=` 和 `?roomId=`，压缩参数解出后设置 `fromDemo`。
 - 分享面板和落地页都增加「在网易云 App 打开官方链接」，官方链接仍可直接复制。
 - 版本号 `?v=98`。
-
 
 ## 35. 聊天贴底被后台历史预取顶走（v99）
 
@@ -769,7 +779,6 @@ Demo 链接参数较长：
 - `fetchChat` 和 `appendChatMessage` 也在更新列表前用 DOM 判断，而不是只信可能过期的 `chatAtBottom`。
 - 版本号 `?v=99`。
 
-
 ## 36. 聊天加载更早消息的方向判断（v100）
 
 原逻辑只判断 `scrollTop < 48`，不判断方向：只要“加载更早消息”按钮可见，用户从顶部往下滚也会触发；同时 silent 预取/程序化滚动可能反复触发同一页。
@@ -784,7 +793,6 @@ Demo 链接参数较长：
 - 没有新消息、cursor 没前进或返回空页时直接 `chatMore = false`，避免空页死循环。
 - 版本号 `?v=100`。
 
-
 ## 37. 发送消息后自动贴底（v101）
 
 现象：手动往上翻聊天后发送消息，消息虽然发出，但视图不回到最新消息。
@@ -797,7 +805,6 @@ Demo 链接参数较长：
 - 发送成功后额外调用一次 `scrollChat(true)`，即使历史接口没有返回新消息也回到最新位置。
 - 版本号 `?v=101`。
 
-
 ## 38. 完整成员列表（v103）
 
 `/listentogether/multi/match/room/user/list` 返回完整的 `multiLtRoomUserDTOList` 和 `totalUserNum`，实测当前房间 9 人、列表也是 9 人，比 status/IM 的成员子集更适合作为成员目录。
@@ -806,3 +813,11 @@ Demo 链接参数较长：
 - 进入/恢复房间时请求一次完整目录，设置 `onlineNums = totalUserNum`。
 - IM 仍然用于在线状态/进出房间的实时更新，但不再负责补齐完整成员目录。
 - 版本号 `?v=103`。
+
+## 39. 成员推荐渐进加载（v104）
+
+大房间成员可能已播几千首。成员推荐页改为首屏立刻渲染，滚动接近底部时自动请求下一页，不等待所有分页完成；底部同时保留“加载更多”按钮作为手动兜底。每次追加按 `bizId` 去重。
+
+- 成员卡片状态：`memberCardPlayed` / `memberCardWaiting` 逐页合并，`memberCardMore` 控制继续加载。
+- 滚动容器 `.lt-modal__body` 距底部 240px 内触发 `loadMoreMemberCard()`。
+- 版本号 `?v=104`。

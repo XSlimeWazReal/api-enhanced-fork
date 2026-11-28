@@ -16,13 +16,13 @@ pnpm start            # 或 node app.js，默认 http://localhost:3000
 
 ## 界面预览（无需登录）
 
-| 参数 | 作用 |
-| --- | --- |
-| `?mock=1` | 注入一套完整的房间数据（成员 / 待播 / 已播 / 聊天 / 歌词），不请求任何接口 |
-| `?mock=lobby` | 预览大厅（含「继续加入」卡片） |
-| `?mock=chat` | 房间内直接打开聊天分区 |
-| `?ui=song\|mylists\|playlists\|collect\|share\|invite\|settings\|debug\|members\|landing\|lyrics\|immersive` | 直接打开对应弹层，便于截图与走查 |
-| `?theme=dark\|light\|auto` | 强制主题，不影响已保存的偏好 |
+| 参数                                                                                                         | 作用                                                                       |
+| ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
+| `?mock=1`                                                                                                    | 注入一套完整的房间数据（成员 / 待播 / 已播 / 聊天 / 歌词），不请求任何接口 |
+| `?mock=lobby`                                                                                                | 预览大厅（含「继续加入」卡片）                                             |
+| `?mock=chat`                                                                                                 | 房间内直接打开聊天分区                                                     |
+| `?ui=song\|mylists\|playlists\|collect\|share\|invite\|settings\|debug\|members\|landing\|lyrics\|immersive` | 直接打开对应弹层，便于截图与走查                                           |
+| `?theme=dark\|light\|auto`                                                                                   | 强制主题，不影响已保存的偏好                                               |
 
 例如 `http://localhost:3000/listen_together_multi/?mock=1&theme=light&ui=lyrics`。
 
@@ -87,7 +87,7 @@ pnpm start            # 或 node app.js，默认 http://localhost:3000
 
 **其他**
 
-- 成员列表先通过 HTTP `/listentogether/multi/match/room/user/list` 拉完整目录，再叠加 IM 实时快照；点击任意成员查看 TA 的推荐统计（共推荐/获赞）、已播歌曲和待播歌曲
+- 成员列表先通过 HTTP `/listentogether/multi/match/room/user/list` 拉完整目录，再叠加 IM 实时快照；点击任意成员查看 TA 的推荐统计（共推荐/获赞）、已播歌曲和待播歌曲；成员列表滚动到底部会自动继续拉取
 - 分享：官方链接保持网易云 App 格式，并可直接打开；新增 Demo 链接（默认 `?roomId=...&from=demo`，可选压缩成 `?r=<v1+base64url>`），打开后先显示房间/歌曲/成员落地预览，登录后加入
 - 快捷键：`空格` 播放/暂停、`/` 打开选歌、`M` 静音、`L` 歌词、`Esc` 按视觉层级逐层关闭；有弹层时房间快捷键自动禁用，输入法组合中按 Esc 不会关弹窗
 - 加载骨架、空态、Toast；错误统一提示并保留在工作日志里

@@ -13,7 +13,7 @@
         </button>
       </div>
 
-      <div class="lt-modal__body">
+      <div class="lt-modal__body" @scroll="onMemberCardScroll">
         <div class="lt-picked">
           <img
             v-if="memberCardUser && memberCardUser.avatar"

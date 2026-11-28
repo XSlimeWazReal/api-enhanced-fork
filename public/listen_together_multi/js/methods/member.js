@@ -185,6 +185,14 @@
       if (!this.memberCardUser || !this.memberCardMore) return
       this.fetchMemberCard(this.memberCardUser.uid, false)
     },
+
+    onMemberCardScroll(event) {
+      const el = event?.currentTarget
+      if (!el || !this.memberCardMore || this.memberCardLoadingMore) return
+      if (el.scrollHeight - el.scrollTop - el.clientHeight < 240) {
+        this.loadMoreMemberCard()
+      }
+    },
   }
 
   window.LT.memberMethods = memberMethods
