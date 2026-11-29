@@ -165,7 +165,7 @@
               :key="'mention-' + userUid(u)"
               class="lt-mentions__item"
               :class="{ 'is-active': ui === mentionIndex }"
-              @mousedown.prevent="applyMention(u)"
+              @pointerdown.prevent="applyMention(u)"
             >
               <img v-if="u.avatar" :src="img(u.avatar, 96)" alt="" />
               <span v-else class="lt-avatar-fallback"

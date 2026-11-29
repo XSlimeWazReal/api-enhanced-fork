@@ -1,5 +1,28 @@
 <template>
       <div class="lt-player">
+        <button
+          class="lt-player__people lt-only-touch"
+          type="button"
+          :aria-label="'查看在线成员，共 ' + memberCount + ' 人'"
+          @click="membersOpen = true"
+        >
+          <span class="lt-player__people-avatars" aria-hidden="true">
+            <span
+              v-for="(u, ui) in roomInfo.roomUsers.slice(0, 4)"
+              :key="'people-' + (userUid(u) || ui)"
+              class="lt-player__people-avatar"
+            >
+              <img v-if="u.avatar" :src="img(u.avatar, 72)" alt="" />
+              <span v-else class="lt-avatar-fallback">{{ initialOf(u.nickname) }}</span>
+            </span>
+          </span>
+          <span class="lt-player__people-text">
+            <strong>{{ memberCount }} 人正在听</strong>
+            <small>点击查看成员和 TA 们的点歌</small>
+          </span>
+          <i class="lt-icon fa-solid fa-chevron-right" aria-hidden="true"></i>
+        </button>
+
         <div class="lt-player__art" :class="{ 'is-playing': audioPlaying }">
           <img
             v-if="playingInfo.cover"

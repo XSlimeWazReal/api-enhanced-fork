@@ -822,3 +822,11 @@ Demo 链接参数较长：
 - 每页改为 `size: 1000`：实测 7859 首只需 8 页；官方默认 30，但接口允许 1000，且 `size=8000` 会返回空页，最大不要超过 5000。
 - 滚动容器 `.lt-modal__body` 距底部 240px 内触发 `loadMoreMemberCard()`。
 - 版本号 `?v=104`。
+
+
+## 40. @ 面板层级与移动端成员入口（v105）
+
+- mention 候选曾放在 `.lt-composer` 内，而 composer 的 `overflow-y: auto` 会裁掉向上溢出的面板；改为 `overflow: visible`，候选层 `z-index: 80`，并上移到输入框上方 6px。
+- 候选点击从 `mousedown` 改为 `pointerdown`，兼容触摸设备。
+- 移动端播放页顶部新增成员头像堆（最多 4 个 + 人数），点击打开成员抽屉；桌面端隐藏。
+- 版本号 `?v=105`。
