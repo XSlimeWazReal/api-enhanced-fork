@@ -839,3 +839,10 @@
     display: flex;
   }
 }
+
+/* 侧栏隐藏的布局下播放卡占满可用宽度，避免 960px 左右右侧留白 */
+@media (max-width: 1439px) {
+  .lt-player {
+    max-width: none;
+  }
+}
