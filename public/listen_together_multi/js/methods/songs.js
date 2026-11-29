@@ -439,11 +439,25 @@
     onSeek(event) {
       const value = Math.max(0, Number(event.target.value) || 0)
       const audio = document.getElementById('player')
+      this._seekPreviewing = true
       this.audioCurrentTime = value
       if (!audio) return
       try {
         audio.currentTime = value
       } catch (e) {}
+    },
+
+    syncSeekToRoom() {
+      this._seekPreviewing = false
+      this.lastHeartbeatTime = Date.now()
+      this.message = '正在同步房间进度…'
+      this.heartbeat()
+        .then(() => {
+          this.message = '已回到房间进度'
+        })
+        .catch((e) => {
+          this.message = '同步房间进度失败：' + (e?.message || e)
+        })
     },
 
     onVolumeInput(event) {

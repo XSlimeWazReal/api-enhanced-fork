@@ -88,6 +88,16 @@
               >
               <span>{{ formatAudioTime(progressMax) }}</span>
             </div>
+            <button
+              class="lt-player__syncseek"
+              type="button"
+              :disabled="!roomInfo.roomId"
+              title="放弃本地拖动，跟随房间进度（S）"
+              @click="syncSeekToRoom"
+            >
+              <i class="lt-icon fa-solid fa-rotate-left" aria-hidden="true"></i>
+              回到房间进度
+            </button>
           </div>
         </div>
 

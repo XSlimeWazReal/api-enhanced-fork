@@ -7,7 +7,7 @@
 ;(function () {
   'use strict'
 
-  var VERSION = '112'
+  var VERSION = '113'
   window.LT = window.LT || {}
   window.LT.ASSET_VERSION = VERSION
   var BASES = ['https://fastly.jsdelivr.net/npm/', 'https://unpkg.com/']

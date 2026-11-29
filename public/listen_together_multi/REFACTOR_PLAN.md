@@ -861,9 +861,10 @@ Demo 链接参数较长：
 - IM 协议文档同步新的 30005 行为：只触发 HTTP 成员刷新，不累积缓存。
 
 
-## 45. 本地拖动进度、30004/30006（v112）
+## 45. 本地拖动进度与心跳回齐（v113）
 
-- 多人一起听没有可用的 seek 协议；`/listen/together/play/command` 是双人一起听的播放指令，不能拿来同步多人房进度。
-- Demo 的进度条只更新本地 `audio.currentTime`，不自动上报，也不提供同步按钮；房间刷新仍以服务端状态校准。
-- `30004` 作为系统聊天通知插入，`30006` 用 `tagList` 更新 `roomInfo.roomTags`。
-- 版本号 `?v=112`。
+- 多人一起听的 `/multi/match/heartbeat` 只接收 `roomId`，没有 seek 上报字段；不能复用双人的 `play/command` 或 `/listen/together/heartbeat`。
+- 进度条拖动时设置 `_seekPreviewing`，`applyPlayInfo` 不再强行改 `audio.currentTime`，避免心跳跟本地拖动打架。
+- 点「回到房间进度」或按 `S`：清除预览标记并立即触发一次 multi heartbeat；heartbeat 返回后由 `applyPlayInfo` 用房间进度对齐本地。
+- `30004` 作为系统聊天通知插入，`30006` 更新房间标签。
+- 版本号 `?v=113`。

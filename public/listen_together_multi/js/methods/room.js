@@ -238,6 +238,7 @@
       this.localPaused = true
       this.audioPlaying = false
       this.audioSwitching = false
+      this._seekPreviewing = false
       this.playingInfo.status = 'PAUSE'
       if (audio) {
         audio.onloadedmetadata = null
@@ -857,7 +858,11 @@
         this.playingInfo.songRcmdUid = Number(ps.songRcmdUid || 0)
         this.playingInfo.rcmdType = ps.rcmdType
 
-        if (audio.src && Math.abs(audio.currentTime - playedSec) > 3) {
+        if (
+          !this._seekPreviewing &&
+          audio.src &&
+          Math.abs(audio.currentTime - playedSec) > 3
+        ) {
           try {
             audio.currentTime = playedSec
           } catch (e) {}
@@ -865,6 +870,7 @@
         return
       }
 
+      this._seekPreviewing = false
       this.playingInfo.songId = Number(ps.songId)
       this.playingInfo.bizId = ps.songBizId
       this.playingInfo.songRcmdUid = Number(ps.songRcmdUid || 0)
