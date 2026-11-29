@@ -80,7 +80,7 @@
               :style="{ '--fill': progressPercent + '%' }"
               aria-label="播放进度"
               @input="onSeek"
-              @change="onSeek"
+              @change="onSeekCommit"
             />
             <div class="lt-player__times">
               <span>{{ formatAudioTime(audioCurrentTime) }}</span>

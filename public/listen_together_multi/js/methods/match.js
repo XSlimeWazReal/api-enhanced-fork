@@ -306,6 +306,14 @@
         this.applyImMembers(content)
         return
       }
+      if (type === 30004) {
+        this.applyImNotice(content)
+        return
+      }
+      if (type === 30006) {
+        this.applyImRoomTags(content)
+        return
+      }
       // 聊天消息：优先增量插入；解析失败再退回一次历史拉取
       if (!type) {
         const appended = this.appendImChatMessage(msg, payload)
@@ -411,6 +419,33 @@
       ) {
         this.scheduleImQueue()
       }
+    },
+
+    applyImNotice(content) {
+      const text = String(content?.text || content?.message || '').trim()
+      if (!text) return
+      const now = Date.now()
+      this.appendChatMessage({
+        id: `notice:${content?.serverSeq || now}`,
+        text,
+        sendUid: null,
+        nickname: '房间通知',
+        avatarUrl: '',
+        isSystem: true,
+        msgType: 1,
+        sendTime: now,
+        source: 'im',
+      })
+      this.imStatus = '房间通知（30004）'
+    },
+
+    applyImRoomTags(content) {
+      const list = content?.tagList || content?.roomTagList || content?.tags
+      if (!Array.isArray(list)) return
+      this.roomInfo.roomTags = list
+        .map((tag) => String(tag || '').trim())
+        .filter(Boolean)
+      this.imStatus = '房间标签已更新（30006）'
     },
 
     applyImOperate(content) {

@@ -859,3 +859,12 @@ Demo 链接参数较长：
 - `onLevelChange` 的 `onloadedmetadata` 回调用到了未声明的 `roomEpoch`，触发 ReferenceError 后 `audioSwitching` 一直为 true，`timeupdate` 被同步逻辑忽略，进度条停在切换前。
 - 补上 `const roomEpoch = this._roomEpoch || 0`，元数据加载后可正常恢复进度和播放状态。
 - IM 协议文档同步新的 30005 行为：只触发 HTTP 成员刷新，不累积缓存。
+
+
+## 45. 拖动进度同步、30004/30006（v110）
+
+- 进度条 `@change` 走 `onSeekCommit`，松手后调用 `/listentogether/play/command`，`commandType=PROGRESS`、`progress` 毫秒、`playStatus=PLAY/PAUSE`、`triggerType=MANUAL`；不再需要按房间刷新键来同步。
+- `30004` 作为系统聊天通知插入。
+- `30006` 用 `tagList` 更新 `roomInfo.roomTags`。
+- `play/command` module 的 `commandInfo` 补上 `triggerType`。
+- 版本号 `?v=110`。
