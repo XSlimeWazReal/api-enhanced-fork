@@ -843,3 +843,12 @@ Demo 链接参数较长：
 ## 42. 960px 播放卡宽度（v107）
 
 成员侧栏隐藏后，播放卡仍保留 `max-width: 680px`，在 960px 单列布局下会靠左，右侧空出一大截。侧栏隐藏区间（≤1439px）取消播放卡 max-width，让它铺满 stage。
+
+
+## 43. 30005 只做成员刷新触发（v108）
+
+- 删除 `_imMemberMap` / `_imMemberSignature` / 长期 `_imMembers` 累积缓存。
+- 30005 只把本批 `onlineUserInfos` 放到 `_imPendingMembers`，立即重算成员列表，并强制请求一次 `/room/user/list`。
+- HTTP 返回成功后才用完整目录覆盖，并清空 30005 临时名单；请求期间若又有 30005，会排队再刷新一次。
+- `recomputeRoomUsers` 的优先级：30005 临时名单 → 已加载 HTTP 完整目录 → status 快照 → 落地页成员。
+- 版本号 `?v=108`。

@@ -87,6 +87,7 @@ pnpm start            # 或 node app.js，默认 http://localhost:3000
 
 **其他**
 
+- 成员目录只信 HTTP `/room/user/list`；30005 只触发刷新，HTTP 返回前先用本批 30005 名单临时占位
 - 移动端以及 1024–1439px 窄桌面顶部显示成员头像堆，播放卡在该区间占满可用宽度，点击打开完整成员列表
 - 成员列表先通过 HTTP `/listentogether/multi/match/room/user/list` 拉完整目录，再叠加 IM 实时快照；点击任意成员查看 TA 的推荐统计（共推荐/获赞）、已播歌曲和待播歌曲；成员列表滚动到底部会自动继续拉取
 - 分享：官方链接保持网易云 App 格式，并可直接打开；新增 Demo 链接（默认 `?roomId=...&from=demo`，可选压缩成 `?r=<v1+base64url>`），打开后先显示房间/歌曲/成员落地预览，登录后加入

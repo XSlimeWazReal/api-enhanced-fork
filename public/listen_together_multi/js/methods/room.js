@@ -388,15 +388,14 @@
           specialOperate: false,
         },
       }
-      this._imMembers = []
-      this._imMemberMap = new Map()
+      this._imPendingMembers = []
       this._httpMembers = []
       this._userListMembers = []
       this._userListRoomId = ''
       this._userListLoading = false
+      this._userListRefreshPending = false
       this._landingMembers = []
       this._landingMembersTried = false
-      this._imMemberSignature = ''
       this.playingInfo = {
         songId: 0,
         bizId: 0,
@@ -597,9 +596,13 @@
       this.fetchRoomUserList(roomId)
     },
 
-    async fetchRoomUserList(roomId = this.roomInfo.roomId) {
+    async fetchRoomUserList(roomId = this.roomInfo.roomId, force = false) {
       const targetRoom = String(roomId || '')
-      if (!targetRoom || this._userListLoading) return
+      if (!targetRoom) return
+      if (this._userListLoading) {
+        if (force) this._userListRefreshPending = true
+        return
+      }
       const generation = this.pollGeneration
       this._userListLoading = true
       try {
@@ -634,11 +637,20 @@
         const total = Number(res.data.data.totalUserNum)
         if (total > 0) this.roomInfo.onlineNums = total
         this._userListRoomId = targetRoom
+        // 30005 在请求期间又更新了：保留临时名单，等下一轮 HTTP 回来再替换
+        if (!this._userListRefreshPending) {
+          this._imPendingMembers = []
+          this._httpMembers = []
+        }
         this.recomputeRoomUsers()
       } catch (e) {
         log('warn', 'Room', '完整成员列表加载失败', e?.message || e)
       } finally {
         this._userListLoading = false
+        if (this._userListRefreshPending) {
+          this._userListRefreshPending = false
+          this.fetchRoomUserList(targetRoom, true).catch(() => {})
+        }
       }
     },
 

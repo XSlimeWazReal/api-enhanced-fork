@@ -115,22 +115,25 @@
       return util.initialOf(name)
     },
 
-    /** IM 快照是主来源，HTTP 快照只补充 IM 没下发的成员，避免互相覆盖 */
+    /**
+     * 成员目录只有一个正式来源：HTTP /room/user/list。
+     * 30005 只负责触发 HTTP 刷新；HTTP 回来前用本批 30005 名单临时占位，
+     * 不再把 IM/status 成员累积进长期缓存。
+     */
     recomputeRoomUsers() {
       const merged = new Map()
-      // user/list 是完整成员目录，先放进来；IM/HTTP 快照用于更新在线信息
-      for (const user of this._userListMembers || []) {
+      const pending = this._imPendingMembers || []
+      const roomId = String(this.roomInfo.roomId || '')
+      const hasFreshUserList =
+        roomId !== '' && String(this._userListRoomId || '') === roomId
+      const source = pending.length
+        ? pending
+        : hasFreshUserList
+          ? this._userListMembers || []
+          : this._httpMembers || []
+      for (const user of source) {
         const uid = util.uidOf(user)
         if (uid !== '') merged.set(String(uid), user)
-      }
-      for (const user of this._imMembers || []) {
-        const uid = util.uidOf(user)
-        if (uid !== '') merged.set(String(uid), user)
-      }
-      for (const user of this._httpMembers || []) {
-        const uid = util.uidOf(user)
-        if (uid === '') continue
-        if (!merged.has(String(uid))) merged.set(String(uid), user)
       }
       for (const user of this._landingMembers || []) {
         const uid = util.uidOf(user)

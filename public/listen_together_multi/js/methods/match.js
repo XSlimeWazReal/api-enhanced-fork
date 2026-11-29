@@ -437,53 +437,23 @@
       if (!Array.isArray(users)) return
       const total = Number(content.onlineNums) || 0
       if (total > 0) this.roomInfo.onlineNums = total
-      if (!users.length) return
 
-      // 服务端每次可能只给一个子集（甚至每次不同），这里按 uid 累积，
-      // 只保留最近出现过的成员，人数上限对齐 onlineNums。
-      const now = Date.now()
-      const map = this._imMemberMap || (this._imMemberMap = new Map())
+      // 30005 不维护长期成员缓存：只作为临时占位。真正的成员目录由
+      // /room/user/list 返回；HTTP 回来前先用本批 30005 名单顶上。
+      const map = new Map()
       for (const user of users) {
         const uid = util.uidOf(user)
         if (uid === '') continue
         map.set(String(uid), {
-          user: {
-            // 统一存归一化后的 uid；服务端有时期字段是 userId / id，
-            // 直接存 user.uid 会变成 undefined，导致成员被整体丢掉
-            uid: String(uid),
-            nickname: util.fixMojibake(user.nickname || '听友'),
-            avatar: user.avatar || user.avatarUrl || '',
-          },
-          seenAt: now,
+          uid: String(uid),
+          nickname: util.fixMojibake(user.nickname || '听友'),
+          avatar: user.avatar || user.avatarUrl || '',
         })
       }
-
-      const ttl = 15 * 60 * 1000
-      for (const [uid, entry] of map) {
-        if (now - entry.seenAt > ttl) map.delete(uid)
-      }
-      let list = [...map.values()].sort((a, b) => b.seenAt - a.seenAt)
-      const limit = total > 0 ? total : list.length
-      if (list.length > limit) {
-        list = list.slice(0, limit)
-        this._imMemberMap = new Map(
-          list.map((entry) => [String(entry.user.uid), entry]),
-        )
-      }
-
-      const mapped = list.map((entry) => entry.user)
-      // 昵称/头像变化也要触发重算，否则成员列表会一直显示旧信息
-      const signature = mapped
-        .map(
-          (user) =>
-            `${String(user.uid)}:${user.nickname || ''}:${user.avatar || ''}`,
-        )
-        .join(',')
-      this._imMembers = mapped
-      if (signature !== this._imMemberSignature) {
-        this._imMemberSignature = signature
-        this.recomputeRoomUsers()
-      }
+      const mapped = [...map.values()]
+      this._imPendingMembers = mapped
+      this.recomputeRoomUsers()
+      this.fetchRoomUserList(this.roomInfo.roomId, true).catch(() => {})
       const got = mapped.length
       this.imStatus = total
         ? `IM 实时成员 ${got}/${total}（30005 名单可能分批下发）`
@@ -588,9 +558,7 @@
       this.imConnected = false
       this.imConnecting = false
       this.imStatus = '已断开'
-      this._imMembers = []
-      this._imMemberSignature = ''
-      this._imMemberMap = new Map()
+      this._imPendingMembers = []
       this._imChatRoomId = ''
       clearTimeout(this._imConnectTimer)
       clearTimeout(this._imRetryTimer)
@@ -734,9 +702,7 @@
             if (window.LT.chatroom === chatroom) window.LT.chatroom = null
             this._imChatroom = null
             this._imChatRoomId = ''
-            this._imMembers = []
-            this._imMemberMap = new Map()
-            this._imMemberSignature = ''
+            this._imPendingMembers = []
             this.recomputeRoomUsers()
             this.imStatus = 'IM 断开: ' + ((err && err.message) || 'unknown')
           },
