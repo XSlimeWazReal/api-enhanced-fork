@@ -266,11 +266,6 @@
         this.toggleLyrics()
         return
       }
-      if (event.key === 's' || event.key === 'S') {
-        event.preventDefault()
-        this.syncSeekToRoom()
-        return
-      }
       if (event.key === '?') {
         this.settingsOpen = !this.settingsOpen
       }

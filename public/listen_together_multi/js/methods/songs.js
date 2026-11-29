@@ -446,41 +446,6 @@
       } catch (e) {}
     },
 
-    syncSeekToRoom() {
-      const audio = document.getElementById('player')
-      const value = audio ? audio.currentTime : this.audioCurrentTime
-      this.reportSeek(Number(value) || 0)
-    },
-
-    async reportSeek(progress) {
-      const roomId = this.roomInfo.roomId
-      const songId = Number(this.playingInfo.songId)
-      if (!roomId || !songId) return
-      const audio = document.getElementById('player')
-      const clientSeq = (this._playCommandSeq =
-        (this._playCommandSeq || 0) + 1)
-      try {
-        await api({
-          url: '/listentogether/play/command',
-          method: 'post',
-          data: {
-            roomId,
-            commandType: 'PROGRESS',
-            progress: Math.round(Math.max(0, Number(progress) || 0) * 1000),
-            playStatus: audio && !audio.paused ? 'PLAY' : 'PAUSE',
-            formerSongId: String(songId),
-            targetSongId: String(songId),
-            triggerType: 'MANUAL',
-            clientSeq,
-            cookie: this.getFakeAndroidCookie(),
-          },
-        })
-        this.message = '进度已同步到房间'
-      } catch (e) {
-        log('warn', 'Audio', '播放进度同步失败', e?.message || e)
-      }
-    },
-
     onVolumeInput(event) {
       const value = Math.min(1, Math.max(0, Number(event.target.value) || 0))
       this.audioVolume = value
