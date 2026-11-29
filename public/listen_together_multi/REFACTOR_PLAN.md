@@ -852,3 +852,10 @@ Demo 链接参数较长：
 - HTTP 返回成功后才用完整目录覆盖，并清空 30005 临时名单；请求期间若又有 30005，会排队再刷新一次。
 - `recomputeRoomUsers` 的优先级：30005 临时名单 → 已加载 HTTP 完整目录 → status 快照 → 落地页成员。
 - 版本号 `?v=108`。
+
+
+## 44. 切音质进度条与 30005 文档（v109）
+
+- `onLevelChange` 的 `onloadedmetadata` 回调用到了未声明的 `roomEpoch`，触发 ReferenceError 后 `audioSwitching` 一直为 true，`timeupdate` 被同步逻辑忽略，进度条停在切换前。
+- 补上 `const roomEpoch = this._roomEpoch || 0`，元数据加载后可正常恢复进度和播放状态。
+- IM 协议文档同步新的 30005 行为：只触发 HTTP 成员刷新，不累积缓存。

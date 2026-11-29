@@ -630,6 +630,7 @@
       const audio = document.getElementById('player')
       const wasPlaying = !audio.paused
       const t = audio.currentTime || 0
+      const roomEpoch = this._roomEpoch || 0
       const epoch = (this._levelEpoch = (this._levelEpoch || 0) + 1)
 
       const r = await this.resolveAudioUrl(sid, this.audioLevel)
