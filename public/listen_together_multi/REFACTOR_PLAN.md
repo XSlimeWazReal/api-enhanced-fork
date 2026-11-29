@@ -861,10 +861,11 @@ Demo 链接参数较长：
 - IM 协议文档同步新的 30005 行为：只触发 HTTP 成员刷新，不累积缓存。
 
 
-## 45. 拖动进度同步、30004/30006（v110）
+## 45. 手动同步进度、30004/30006（v111）
 
-- 进度条 `@change` 走 `onSeekCommit`，松手后调用 `/listentogether/play/command`，`commandType=PROGRESS`、`progress` 毫秒、`playStatus=PLAY/PAUSE`、`triggerType=MANUAL`；不再需要按房间刷新键来同步。
+- 进度条只更新本地 `audio.currentTime`，不自动上报；用户点「同步进度」按钮时才调用 `/listentogether/play/command`，`commandType=PROGRESS`、`progress` 毫秒、`playStatus=PLAY/PAUSE`、`triggerType=MANUAL`。
+- 这样保留官方多人房通常不允许随意 seek 的约束，同时 Demo 允许本地拖动并手动同步。
 - `30004` 作为系统聊天通知插入。
 - `30006` 用 `tagList` 更新 `roomInfo.roomTags`。
 - `play/command` module 的 `commandInfo` 补上 `triggerType`。
-- 版本号 `?v=110`。
+- 版本号 `?v=111`。

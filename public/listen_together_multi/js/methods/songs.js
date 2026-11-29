@@ -446,10 +446,10 @@
       } catch (e) {}
     },
 
-    onSeekCommit(event) {
-      const value = Math.max(0, Number(event.target.value) || 0)
-      this.onSeek(event)
-      this.reportSeek(value)
+    syncSeekToRoom() {
+      const audio = document.getElementById('player')
+      const value = audio ? audio.currentTime : this.audioCurrentTime
+      this.reportSeek(Number(value) || 0)
     },
 
     async reportSeek(progress) {
