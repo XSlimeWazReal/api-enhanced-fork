@@ -1026,3 +1026,10 @@
     display: none !important;
   }
 }
+
+/* 1024–1439px：成员侧栏隐藏，播放页已有头像堆，顶栏“成员”按钮不再重复 */
+@media (min-width: 1024px) and (max-width: 1439px) {
+  .lt-hide-mid {
+    display: none !important;
+  }
+}

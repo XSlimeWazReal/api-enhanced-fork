@@ -24,7 +24,7 @@
 
         <div class="lt-topbar__actions">
           <button
-            class="lt-btn lt-btn--ghost lt-btn--sm lt-hide-before-wide lt-hide-sm"
+            class="lt-btn lt-btn--ghost lt-btn--sm lt-hide-before-wide lt-hide-sm lt-hide-mid"
             @click="membersOpen = true"
           >
             <i
