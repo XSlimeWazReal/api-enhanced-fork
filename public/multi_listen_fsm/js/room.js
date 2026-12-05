@@ -17,14 +17,29 @@
    * API 操作（房间内）
    * ============================================================ */
 
+  function heartbeatSampleAt(data, clientSentAt, clientReceivedAt, rtt) {
+    const sent = Number(data && data.heartbeatRequestSentAt) || 0
+    const received = Number(data && data.heartbeatResponseReceivedAt) || 0
+    if (!sent || !received || received < sent) {
+      return Date.now() - (Number(rtt) || 0) / 2
+    }
+    const serverMs = received - sent
+    const roundTrip =
+      Number(rtt) || Math.max(0, clientReceivedAt - clientSentAt)
+    const networkMs = Math.max(0, (roundTrip - serverMs) / 2)
+    return clientReceivedAt - networkMs - serverMs / 2
+  }
+
   async function heartbeat(ctx) {
     if (!ctx.roomId || ctx._hbInFlight) return
     const roomId = String(ctx.roomId)
     ctx._hbInFlight = true
+    const clientSentAt = Date.now()
     try {
       const result = await api.call('/listentogether/multi/match/heartbeat', {
         roomId: roomId,
       })
+      const clientReceivedAt = Date.now()
       if (String(ctx.roomId) !== roomId) return
       if (!result.ok) {
         ctx.heartbeatErrors += 1
@@ -44,7 +59,13 @@
       }
 
       const previousVersion = ctx.version
-      if (data.roomPlaySongInfo) applyPlayInfo(data.roomPlaySongInfo, result.ms)
+      if (data.roomPlaySongInfo) {
+        applyPlayInfo(
+          data.roomPlaySongInfo,
+          result.ms,
+          heartbeatSampleAt(data, clientSentAt, clientReceivedAt, result.ms),
+        )
+      }
       if (data.roomInfoDTO && data.roomInfoDTO.roomClosed) {
         ctx.send('ROOM_CLOSED')
         return
@@ -115,23 +136,46 @@
     if (!ctx.roomId) return
     const roomId = String(ctx.roomId)
     try {
-      const result = await api.call(
-        '/listentogether/multi/match/wait/song/list',
-        {
-          roomId: roomId,
-          page: JSON.stringify({ size: 50 }),
-        },
-      )
-      if (String(ctx.roomId) !== roomId) return
-      if (!result.ok) return
-      const data = result.body.data || {}
-      if (Array.isArray(data.roomTagList)) {
-        ctx.roomTags = data.roomTagList.map(String).filter(Boolean)
+      const allRows = []
+      const seenRows = new Set()
+      const seenCursors = new Set()
+      let cursor = ''
+      let more = true
+      while (more) {
+        const page = { size: 50 }
+        if (cursor) page.cursor = cursor
+        const result = await api.call(
+          '/listentogether/multi/match/wait/song/list',
+          {
+            roomId: roomId,
+            page: JSON.stringify(page),
+          },
+        )
+        if (String(ctx.roomId) !== roomId) return
+        if (!result.ok) return
+        const data = result.body.data || {}
+        if (Array.isArray(data.roomTagList)) {
+          ctx.roomTags = data.roomTagList.map(String).filter(Boolean)
+        }
+        for (const row of asArray(data.songLists)) {
+          const info = row.songInfo || {}
+          const key = String(info.bizId || info.resourceId || '')
+          if (seenRows.has(key)) continue
+          seenRows.add(key)
+          allRows.push(row)
+        }
+        const p = data.page || {}
+        more = p.more === true
+        const next = p.cursor || ''
+        if (!more || !next || seenCursors.has(next)) break
+        seenCursors.add(next)
+        cursor = next
       }
+
       const playingBizId = String(
         (ctx.playSong && ctx.playSong.songBizId) || '',
       )
-      ctx.queue = asArray(data.songLists)
+      ctx.queue = allRows
         .filter(function (row) {
           const info = row.songInfo || {}
           return String(info.bizId || '') !== playingBizId
@@ -166,7 +210,7 @@
         '/listentogether/multi/match/played/song/list',
         {
           roomId: roomId,
-          sort: 1,
+          sort: 2,
           size: 50,
         },
       )
@@ -186,11 +230,15 @@
           artist: asArray(info.artistName).join('/'),
           cover: info.coverUrl || '',
           upCnt: Number(info.upCnt) || 0,
+          zanCnt: Number(info.zanCnt ?? row.zanCnt) || 0,
           rcmdUid: row.rcmdUid || 0,
           nickname: row.nickname || '',
           status: Number(row.status) || 0,
           playEnd: Number(row.playEnd) || 0,
         }
+      })
+      ctx.played.sort(function (a, b) {
+        return (Number(b.playEnd) || 0) - (Number(a.playEnd) || 0)
       })
       ctx.playedAt = Date.now()
     } catch (error) {
@@ -198,6 +246,42 @@
     } finally {
       ctx._playedInFlight = false
     }
+  }
+
+  function prependPlayed(ctx, song) {
+    if (!song) return
+    const info = song.songInfo || song
+    const songId = Number(info.resourceId || info.songId || 0)
+    if (!songId) return
+    const bizId = String(info.bizId || song.bizId || songId)
+    if (
+      ctx.played.some(function (row) {
+        return String(row.bizId) === bizId && Number(row.songId) === songId
+      })
+    ) {
+      return
+    }
+    ctx.played.unshift({
+      index: 1,
+      songId: songId,
+      bizId: bizId,
+      title: info.title || info.name || '未知歌曲',
+      artist: asArray(info.artistName).join('/') || info.artist || '',
+      cover: info.coverUrl || info.cover || '',
+      upCnt: 0,
+      zanCnt: Number(info.zanCnt ?? song.zanCnt) || 0,
+      rcmdUid: info.songRcmdUid || song.songRcmdUid || 0,
+      nickname: '',
+      status: 0,
+      playEnd: Date.now(),
+    })
+    ctx.played.sort(function (a, b) {
+      return (Number(b.playEnd) || 0) - (Number(a.playEnd) || 0)
+    })
+    ctx.played.forEach(function (row, index) {
+      row.index = index + 1
+    })
+    ctx.playedAt = Date.now()
   }
 
   function refreshQueues(ctx) {
@@ -497,6 +581,7 @@
     refreshQueue,
     refreshPlayed,
     refreshQueues,
+    prependPlayed,
     updateUserList,
     refreshMembers,
     refreshChat,

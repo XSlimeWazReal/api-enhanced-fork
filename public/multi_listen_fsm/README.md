@@ -199,8 +199,8 @@ flowchart LR
 | POST | `/listentogether/multi/match/cancel` | 取消匹配 |
 | POST | `/listentogether/multi/match/exit` | 退出房间 |
 | POST | `/listentogether/multi/match/heartbeat` | 心跳（默认 4s）+ 播放进度 |
-| POST | `/listentogether/multi/match/wait/song/list` | 全量待播队列 |
-| POST | `/listentogether/multi/match/played/song/list` | 已播队列（`size=50`, `sort=1`） |
+| POST | `/listentogether/multi/match/wait/song/list` | 待播队列（按 page.cursor 分页拉全量） |
+| POST | `/listentogether/multi/match/played/song/list` | 已播队列（`size=50`, `sort=1`，首屏 + 切歌增量） |
 | POST | `/listentogether/multi/match/song/operate` | 加歌 / 顶歌 / 点赞 / 切歌 / 红心 / 删除 |
 | POST | `/listentogether/multi/special/song/operate` | 特殊房的歌曲操作 |
 | POST | `/listentogether/multi/match/msg/history` | 普通房聊天历史 |
@@ -230,12 +230,16 @@ flowchart LR
 >
 > 「自动跟随」可以关掉，关掉后可以自由拖动本机进度；本机暂停不会暂停服务端（没有 IM 播放状态），暂停期间误差会增长，恢复播放后会重新校正。
 >
-> 自动跟随每 500ms 检查一次，并带滞回：偏差 >0.5s 才开始变速（最高 ±5%），已经在校正时直到 <0.15s 才恢复 1x，>2s 才硬 seek。这样不会在 0.4s 附近来回切 1x / 倍速。日志会打印「自动跟随: 偏差 ...，开始变速 / 倍速 / 硬 seek / 恢复 1x」；倍速日志最多 3s 一条，硬 seek 逐次记录。
+> 自动跟随每 500ms 检查一次，并带滞回：偏差 >0.3s 才开始变速（0.5–2x），已经在校正时直到 <0.12s 才恢复 1x，>1s 才硬 seek。这样不会在 0.4s 附近来回切 1x / 倍速。日志会打印「自动跟随: 偏差 ...，开始变速 / 倍速 / 硬 seek / 恢复 1x」；倍速日志最多 3s 一条，硬 seek 逐次记录。
+
+> 已播接口用 `sort=2` 按 `playEnd` 时间倒序；切歌增量也用 `playEnd`。
 
 > 队列与点歌人：`/wait/song/list` 返回的 `roomTagList` 会显示在房间标题下；`songLists[].rcmdUid` / `nickname` 会显示为点歌人（系统推荐是 `rcmdUid=0`）。`song/operate` 的参数规则：`operate=1`（推歌）只传 `songId`，不传 `bizId`；`operate=2/3/4/5/7` 都要传目标歌曲的 `songId` + `bizId`，切歌（`operate=4`）用当前播放歌曲的 `songId` / `songBizId`。
 
 > 轮询保持简单：心跳 4s、状态 30s，只在 `inRoom` 内跑；NIM 关闭时聊天、成员跟着心跳更新，已播用房间里的「刷新」按钮手动拉。
 >
+> 播放结束会立即心跳，并在 700ms / 1.8s 左右重试，直到服务端切换歌曲或确认结束。
+
 > 队列由事件驱动：`version` 变化时同步待播 + 已播；服务端 `playedTime` 到达 `songDuration` 时，本地一次性 timer 立即触发**心跳 + 同步待播/已播 + 状态刷新**，不等下一次心跳。相关记录写进「状态 / 事件」日志。
 
 ## 文件结构

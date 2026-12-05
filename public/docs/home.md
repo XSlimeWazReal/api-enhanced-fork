@@ -4046,6 +4046,7 @@ SSE 的 `connected` 事件会附带本次选中的 `linkHost`，方便在 demo /
 - `data.nextAddSongDuration`（秒）：**服务端算好的剩余冷却**，每次心跳都能拿到最新值。客户端直接覆盖本地字段即可，**不要**起本地计时器。
 - `data.roomPlaySongInfo`：结构同 `status/get`。
 - `data.roomInfoDTO`：含 `roomClosed` 字段，为 `true` 表示房间已关闭。
+- `data.heartbeatRequestSentAt` / `data.heartbeatResponseReceivedAt`：本次心跳由 API 服务端发出上游请求、收到上游响应的毫秒时间戳；客户端可用两者估算 `playedTime` 样本时刻，减少网络与上游处理误差。
 
 
 #### 7. 多人一起听 - 退出房间
@@ -4409,7 +4410,7 @@ SSE 的 `connected` 事件会附带本次选中的 `linkHost`，方便在 demo /
 **必选参数 :** `roomId` : 一起听房间 ID
 
 **可选参数 :**
-- `sort` : 默认 `1`
+- `sort` : `1` = 按赞数降序（默认），`2` = 按 `playEnd` 时间倒序（实测可用）
 - `size` : 默认 `20`
 - `cursor` : 上一页返回的 `page.cursor`
 - 也可以直接传 `page` : JSON 字符串，如 `{"size":20,"cursor":"0_1795145783000"}`
@@ -4430,6 +4431,17 @@ SSE 的 `connected` 事件会附带本次选中的 `linkHost`，方便在 demo /
   }
 }
 ```
+
+#### 16.1 已播列表的增量同步约定
+
+该接口 `sort=1`（默认）按 `zanCnt` 排序，`sort=2` 才会按 `playEnd` 时间倒序；客户端应使用 `sort=2`。
+
+- 用 `sort=2` 请求，列表按 `playEnd` 倒序展示；
+- 首次列表为空时按 `page.cursor` 拉全量，再按 `playEnd` 排序；
+- `version` 变化时，本机上一首切歌记录直接带 `playEnd` 插到顶部；
+- 再拉最新一页更新已知歌曲的 `zanCnt`/`playEnd`，不要假设新歌一定在第一页；
+- 需要和别的客户端做完整对账时，再显式拉全量；不要每次 version 都扫全部页。
+
 
 #### 17. 多人一起听 - 已播放歌曲详情
 
@@ -4592,6 +4604,53 @@ SSE 的 `connected` 事件会附带本次选中的 `linkHost`，方便在 demo /
 **返回 :** `code=200` 表示删除成功；失败看 `message`。
 
 > 一次可以删除多个表情；只移除当前账号自定义表情里的收藏，不会删除表情分组本身。
+
+#### 25. 社交 - 评论表情
+
+说明 : 获取评论 / 聊天里可用的官方表情（例如 `[心动]`），支持按更新时间增量同步。
+
+**接口地址 :** `/comment/expression/list`
+
+**可选参数 :**
+
+- `updateTime` : 上一次响应里的 `data.updateTime`，首次传 `0` 或省略。
+
+**返回关键字段 :**
+
+```js
+{
+  data: {
+    expressions: [{
+      emojiName, emojiId, emojiImgUrl,
+      picId, width, height, format
+    }],
+    updateTime: 123
+  }
+}
+```
+
+> `picId` 是 17–18 位整数，接口按字符串保留；拼官方 CDN 地址时用 `?param=100y-1` 只限制尺寸，不要强制正方形。
+
+#### 26. 社交 - VIP / 官方表情
+
+说明 : 获取官方 VIP 表情和评论表情入口数据。
+
+**接口地址 :** `/social/emoji/bff/home/all`
+
+**返回关键字段 :**
+
+```js
+{
+  data: {
+    emojis: [{
+      emojiName, emojiId, emojiImgUrl,
+      picId, width, height, format
+    }]
+  }
+}
+```
+
+> 和 `/comment/expression/list` 一样，`picId` 必须按字符串使用，避免大整数被 JavaScript 舍入。
 
 ### 分享链接解析
 

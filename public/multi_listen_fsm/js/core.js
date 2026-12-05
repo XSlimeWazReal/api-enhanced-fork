@@ -276,7 +276,7 @@
    * 快照 / 播放状态
    * ============================================================ */
 
-  function applyPlayInfo(playInfo, latency) {
+  function applyPlayInfo(playInfo, latency, sampledAt) {
     if (!playInfo || !playInfo.playSong) return
 
     const version = Number(playInfo.version || 0)
@@ -287,15 +287,17 @@
     }
     if (version) store.version = version
 
-    const previousSongId = String((store.playSong || {}).songId || '')
+    const previousSong = store.playSong
+    const previousSongId = String((previousSong || {}).songId || '')
     store.playSong = playInfo.playSong
     if (playInfo.nextSongs !== undefined) {
       store.nextSongs = asArray(playInfo.nextSongs)
     }
     store.serverPlayedTime = Number(playInfo.playedTime || 0)
     store.serverLatency = Number(latency) || 0
-    // 服务端样本在响应到达前约 latency/2 采集。
-    store.serverSampledAt = Date.now() - store.serverLatency / 2
+    // 优先使用心跳服务端时间戳估算样本时间；没有则退回 rtt/2。
+    store.serverSampledAt =
+      Number(sampledAt) || Date.now() - store.serverLatency / 2
     store.playedTime = store.serverPlayedTime
     if (playInfo.songDuration !== undefined) {
       store.songDuration = Number(playInfo.songDuration || 0)
@@ -307,9 +309,12 @@
     const nextSongId = String(store.playSong.songId || '')
     if (nextSongId !== previousSongId) {
       store._lastSongEndSongId = ''
+      store._hardSeekSongId = ''
+      store._hardSeekAt = 0
       if (previousSongId) {
         log('info', '切歌 ' + previousSongId + ' → ' + nextSongId)
-        app.refreshQueues(store)
+        app.prependPlayed?.(store, previousSong)
+        app.refreshQueue(store)
       }
     }
     if (nextSongId !== previousSongId && nextSongId !== store._detailSongId) {
@@ -730,7 +735,7 @@
     const drift = localMs - serverMs
     ctx.audioDrift = drift
 
-    if (!ctx.audioFollow || audio.paused || audio.readyState < 2) {
+    if (!ctx.audioFollow || audio.paused || audio.readyState < 3 || audio.seeking) {
       if (audio.playbackRate !== 1) audio.playbackRate = 1
       ctx.audioRate = 1
       ctx._followActive = false
@@ -740,11 +745,24 @@
     const abs = Math.abs(drift)
     // 用滞回避免在阈值附近 1x / 倍速来回跳：>0.5s 才开始，
     // 已经在校正时直到 <0.15s 才停。
-    const FOLLOW_START_MS = 500
-    const FOLLOW_STOP_MS = 150
-    const FOLLOW_MAX_RATE = 0.05
-    if (abs > 2000) {
-      // 偏差太大，直接 seek；小偏差靠 playbackRate 慢慢追。
+    const FOLLOW_START_MS = 300
+    const FOLLOW_STOP_MS = 120
+    if (abs > 1000) {
+      // 偏差太大，直接 seek；同一个 song 的重复硬 seek 加冷却，避免
+      // currentTime/timeupdate 之间互相触发。
+      const songKey = String((ctx.playSong && ctx.playSong.songId) || '')
+      const now = Date.now()
+      if (
+        ctx._hardSeekSongId === songKey &&
+        now - (ctx._hardSeekAt || 0) < 1200
+      ) {
+        ctx._followActive = false
+        if (audio.playbackRate !== 1) audio.playbackRate = 1
+        ctx.audioRate = 1
+        return
+      }
+      ctx._hardSeekSongId = songKey
+      ctx._hardSeekAt = now
       try {
         audio.currentTime = serverMs / 1000
       } catch (error) {}
@@ -774,10 +792,7 @@
     }
 
     if (ctx._followActive) {
-      const rate = Math.max(
-        1 - FOLLOW_MAX_RATE,
-        Math.min(1 + FOLLOW_MAX_RATE, 1 - drift / 12000),
-      )
+      const rate = Math.max(0.5, Math.min(2, 1 - drift / 1500))
       audio.playbackRate = rate
       ctx.audioRate = rate
       const now = Date.now()
@@ -825,7 +840,23 @@
     ctx._lastSongEndSongId = songId
     clearSongEnd(ctx)
     log('info', '歌曲结束 → 心跳 + 同步待播/已播')
-    app.heartbeat(ctx)
+    const retryHeartbeat = (attempt) => {
+      app.heartbeat(ctx).then(function () {
+        if (
+          ctx.phase !== 'inRoom' ||
+          String((ctx.playSong && ctx.playSong.songId) || '') !== songId
+        ) {
+          return
+        }
+        if (attempt < 2) {
+          setTimeout(
+            () => retryHeartbeat(attempt + 1),
+            attempt === 0 ? 700 : 1100,
+          )
+        }
+      })
+    }
+    retryHeartbeat(0)
     app.refreshQueues(ctx)
     app.refreshStatus(ctx)
   }

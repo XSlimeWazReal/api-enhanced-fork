@@ -3,9 +3,7 @@ const createOption = require('../util/option.js')
 
 module.exports = (query, request) => {
   const updateTime = String(query.updateTime || 0)
-  return request(
-    `/api/comment/expression/list`,
-    { updateTime },
-    createOption(query, 'eapi'),
-  )
+  const option = createOption(query, 'eapi')
+  option.preserveBigInt = true
+  return request(`/api/comment/expression/list`, { updateTime }, option)
 }
