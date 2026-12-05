@@ -439,29 +439,184 @@
     onSeek(event) {
       const value = Math.max(0, Number(event.target.value) || 0)
       const audio = document.getElementById('player')
-      this._seekPreviewing = true
+      this.audioFollow = false
+      safeStorage.set('lt_audio_follow', '0')
+      this._followActive = false
+      this.audioRate = 1
       this.audioCurrentTime = value
-      clearTimeout(this._seekTimer)
-      this._seekTimer = setTimeout(() => this.syncSeekToRoom(), 5000)
-      if (!audio) return
-      try {
-        audio.currentTime = value
-      } catch (e) {}
+      // 音源还没加载到可 seek 的状态时，先把目标存下来；metadata /
+      // timeupdate 到达后再应用，避免被 onloadedmetadata 里的服务端进度覆盖。
+      this._pendingSeek = {
+        songId: Number(this.playingInfo.songId) || 0,
+        value,
+      }
+      if (audio) {
+        audio.playbackRate = 1
+        if (audio.src && audio.readyState >= 1) {
+          try {
+            audio.currentTime = value
+          } catch (e) {}
+        }
+      }
+      this.audioDrift = value * 1000 - this.serverProgressNow()
+      this.message = '已关闭自动跟随'
     },
 
-    syncSeekToRoom() {
-      this._seekPreviewing = false
-      clearTimeout(this._seekTimer)
-      this._seekTimer = 0
-      this.lastHeartbeatTime = Date.now()
-      this.message = '正在同步房间进度…'
-      this.heartbeat()
-        .then(() => {
-          this.message = '已回到房间进度'
-        })
-        .catch((e) => {
-          this.message = '同步房间进度失败：' + (e?.message || e)
-        })
+    applyPendingSeek() {
+      if (this.audioFollow) {
+        this._pendingSeek = null
+        return false
+      }
+      const pending = this._pendingSeek
+      if (!pending) return false
+      const audio = document.getElementById('player')
+      const songId = Number(this.playingInfo.songId) || 0
+      if (!audio || !audio.src || Number(pending.songId) !== songId) {
+        if (Number(pending.songId) !== songId) this._pendingSeek = null
+        return false
+      }
+      if (audio.readyState < 1) return false
+      const duration =
+        Number.isFinite(audio.duration) && audio.duration > 0
+          ? audio.duration
+          : Number(this.progressMax) || 0
+      const value = Math.max(
+        0,
+        Math.min(Number(pending.value) || 0, duration || Infinity),
+      )
+      try {
+        audio.currentTime = value
+        this.audioCurrentTime = value
+        this._pendingSeek = null
+        return true
+      } catch (e) {
+        return false
+      }
+    },
+
+    serverProgressNow() {
+      const base = Number(this._serverPlayedMs || 0)
+      const sampledAt = Number(this._serverSampledAt || 0)
+      if (!sampledAt) return Math.max(0, base)
+      const duration =
+        (Number(this.audioDuration) || Number(this.playingInfo.duration) || 0) *
+        1000
+      let value = base + Math.max(0, Date.now() - sampledAt)
+      if (duration > 0) value = Math.min(duration, value)
+      return Math.max(0, value)
+    },
+
+    toggleAudioFollow() {
+      this.audioFollow = !this.audioFollow
+      safeStorage.set('lt_audio_follow', this.audioFollow ? '1' : '0')
+      const audio = document.getElementById('player')
+      if (!this.audioFollow) {
+        this._followActive = false
+        this.audioRate = 1
+        if (audio) audio.playbackRate = 1
+        this.message = '自动跟随已关闭'
+      } else {
+        this._followActive = false
+        this._pendingSeek = null
+        if (audio && Number.isFinite(audio.currentTime)) {
+          this.audioCurrentTime = audio.currentTime
+        }
+        this.message = '自动跟随已打开'
+        this.updateAudioFollow()
+      }
+    },
+
+    updateAudioFollow() {
+      const audio = document.getElementById('player')
+      if (!audio || !audio.src || !this.roomInfo.roomId) {
+        this.audioDrift = 0
+        this.audioRate = 1
+        this.audioServerProgress = 0
+        return
+      }
+
+      const mediaDuration = Number(audio.duration)
+      if (!Number.isFinite(mediaDuration) || mediaDuration <= 0) {
+        this._followActive = false
+        this.audioRate = 1
+        if (audio.playbackRate !== 1) audio.playbackRate = 1
+        return
+      }
+
+      if (this._optimisticSwitch) {
+        this._followActive = false
+        this.audioRate = 1
+        if (audio.playbackRate !== 1) audio.playbackRate = 1
+        return
+      }
+
+      const serverMs = this.serverProgressNow()
+      const localMs =
+        (Number.isFinite(audio.currentTime) ? audio.currentTime : 0) * 1000
+      this.audioServerProgress = serverMs
+      this.audioDrift = localMs - serverMs
+
+      if (
+        !this.audioFollow ||
+        audio.paused ||
+        audio.readyState < 3 ||
+        audio.seeking
+      ) {
+        this._followActive = false
+        this.audioRate = 1
+        if (audio.playbackRate !== 1) audio.playbackRate = 1
+        return
+      }
+
+      const drift = this.audioDrift
+      if (Math.abs(drift) > 1000) {
+        const songKey = String(this.playingInfo.songId || '')
+        const now = Date.now()
+        if (
+          this._lastHardSeekSongId === songKey &&
+          now - (this._lastHardSeekAt || 0) < 1200
+        ) {
+          this._followActive = false
+          this.audioRate = 1
+          if (audio.playbackRate !== 1) audio.playbackRate = 1
+          return
+        }
+        this._lastHardSeekSongId = songKey
+        this._lastHardSeekAt = now
+        this._pendingSeek = null
+        try {
+          audio.currentTime = serverMs / 1000
+        } catch (e) {}
+        audio.playbackRate = 1
+        this.audioRate = 1
+        this.audioDrift = 0
+        this.audioCurrentTime = serverMs / 1000
+        this._followActive = false
+        log(
+          'info',
+          'Audio',
+          '自动跟随硬 seek: 偏移 ' +
+            (drift / 1000).toFixed(1) +
+            's → ' +
+            (serverMs / 1000).toFixed(1) +
+            's',
+        )
+        return
+      }
+
+      const abs = Math.abs(drift)
+      const wasActive = !!this._followActive
+      if (!wasActive && abs > 300) this._followActive = true
+      else if (wasActive && abs < 120) this._followActive = false
+
+      if (this._followActive) {
+        const rate = Math.max(0.5, Math.min(2, 1 - drift / 1500))
+        audio.playbackRate = rate
+        this.audioRate = rate
+      } else {
+        if (audio.playbackRate !== 1) audio.playbackRate = 1
+        this.audioRate = 1
+      }
     },
 
     onVolumeInput(event) {
@@ -568,6 +723,83 @@
       }
     },
 
+    tryOptimisticAdvance() {
+      const next = this.playingInfo.nextSongs?.[0]
+      const nextId = Number(next?.songId) || 0
+      const currentId = Number(this.playingInfo.songId) || 0
+      if (!nextId || nextId === currentId || !this.roomInfo.roomId) return false
+      this._optimisticSwitch = {
+        from: currentId,
+        to: nextId,
+        at: Date.now(),
+      }
+      this.playingInfo.nextSongs = this.playingInfo.nextSongs.slice(1)
+      this.playingInfo.songId = nextId
+      this.playingInfo.bizId = next.bizId
+      this.playingInfo.name = next.name || '下一首'
+      this.playingInfo.artist = next.artist || ''
+      this.playingInfo.cover = next.cover || ''
+      this.playingInfo.duration = 0
+      this.playingInfo.playedTime = 0
+      this.playingInfo.audioSrc = ''
+      this.playingInfo.actualLevel = ''
+      this.playingInfo.zanCnt = 0
+      this.playingInfo.localLiked = 0
+      this.playingInfo.upCnt = 0
+      this.playingInfo.uped = false
+      this._serverPlayedMs = 0
+      this._serverSampledAt = Date.now()
+      this.audioCurrentTime = 0
+      this.audioDuration = 0
+      this._followActive = false
+      this.audioRate = 1
+      this._pendingSeek = null
+      log('info', 'Audio', '客户端提前切换到下一首 ' + nextId)
+      this.loadAudioForSong(nextId, 0).catch(() => {})
+      this.fetchSongDetail(nextId)
+      setTimeout(() => {
+        if (this._optimisticSwitch?.from === currentId) {
+          this._optimisticSwitch = null
+          this.heartbeat().catch(() => {})
+        }
+      }, 6000)
+      return true
+    },
+
+    prefetchNextAudio() {
+      const next = this.playingInfo.nextSongs?.[0]
+      const sid = Number(next?.songId) || 0
+      const current = Number(this.playingInfo.songId) || 0
+      if (!sid || sid === current || this._prefetchSongId === sid) return
+      const duration = Number(this.audioDuration) || 0
+      const audio = document.getElementById('player')
+      if (!duration || !audio) return
+      const remain = duration - (Number(audio.currentTime) || 0)
+      if (remain <= 0 || remain > 15) return
+      if (this._nextAudioPrefetch?.songId === sid) return
+      this._prefetchSongId = sid
+      this.resolveAudioUrl(sid, this.audioLevel)
+        .then((r) => {
+          if (
+            r?.url &&
+            Number(this.playingInfo.songId) !== sid &&
+            String(this.playingInfo.songId) !== ''
+          ) {
+            this._nextAudioPrefetch = {
+              songId: sid,
+              url: r.url,
+              level: r.level,
+              fallback: r.fallback,
+              freeTrialInfo: r.freeTrialInfo,
+            }
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (this._prefetchSongId === sid) this._prefetchSongId = 0
+        })
+    },
+
     async loadAudioForSong(songId, seekTo) {
       const sid = Number(songId)
       const roomEpoch = this._roomEpoch || 0
@@ -575,15 +807,26 @@
       // 切歌时先停掉上一首，避免取新音源期间旧歌继续出声；
       // 同时清理上一轮音质切换的回调，防止 audioSwitching 永远卡在 true。
       this._levelEpoch = (this._levelEpoch || 0) + 1
+      if (this._pendingSeek && Number(this._pendingSeek.songId) !== sid) {
+        this._pendingSeek = null
+      }
       audio.onloadedmetadata = null
       audio.pause()
       this.audioSwitching = false
       this.localPaused = false
       this.playingInfo.status = 'PLAY'
-      this.audioCurrentTime = 0
+      this.audioCurrentTime =
+        this._pendingSeek && Number(this._pendingSeek.songId) === sid
+          ? this._pendingSeek.value
+          : 0
       this.audioDuration = 0
 
-      const r = await this.resolveAudioUrl(sid, this.audioLevel)
+      const prefetched =
+        this._nextAudioPrefetch?.songId === sid
+          ? this._nextAudioPrefetch
+          : null
+      if (prefetched) this._nextAudioPrefetch = null
+      const r = prefetched || (await this.resolveAudioUrl(sid, this.audioLevel))
 
       // 重新匹配/换房后，即使新房间第一首恰好是同一首歌，旧房间的音源请求也不能落回来
       if (roomEpoch !== (this._roomEpoch || 0)) return
@@ -619,6 +862,7 @@
           audio.currentTime = Math.max(0, seekTo)
           this.audioCurrentTime = Math.max(0, seekTo)
         } catch (e) {}
+        this.applyPendingSeek()
         audio
           .play()
           .then(() => {

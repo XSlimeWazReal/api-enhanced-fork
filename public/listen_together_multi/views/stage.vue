@@ -88,16 +88,25 @@
               >
               <span>{{ formatAudioTime(progressMax) }}</span>
             </div>
-            <button
-              class="lt-player__syncseek"
-              type="button"
-              :disabled="!roomInfo.roomId"
-              title="放弃本地拖动，跟随房间进度（S）"
-              @click="syncSeekToRoom"
-            >
-              <i class="lt-icon fa-solid fa-rotate-left" aria-hidden="true"></i>
-              回到房间进度
-            </button>
+            <div class="lt-player__follow">
+              <button
+                class="lt-follow__toggle"
+                :class="{ 'is-on': audioFollow }"
+                type="button"
+                :aria-pressed="audioFollow ? 'true' : 'false'"
+                title="自动跟随房间进度（S）"
+                @click="toggleAudioFollow"
+              >
+                <span class="lt-follow__switch"><span></span></span>
+                <span>自动跟随</span>
+              </button>
+              <span
+                class="lt-follow__drift"
+                :class="audioDriftClass"
+                >偏移 {{ audioDriftText }}</span
+              >
+              <span class="lt-follow__rate">{{ audioRateText }}</span>
+            </div>
           </div>
         </div>
 

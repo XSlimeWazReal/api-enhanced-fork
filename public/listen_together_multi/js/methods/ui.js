@@ -224,6 +224,8 @@
         if (this.songOpen) return this.closeSongDialog()
         if (this.membersOpen) return (this.membersOpen = false)
         if (this.qualityMenuOpen) return (this.qualityMenuOpen = false)
+        if (this.msgMenuOpen) return this.closeMessageMenu()
+        if (this.stickerPanelOpen) return (this.stickerPanelOpen = false)
         if (this.emojiPickerOpen) return (this.emojiPickerOpen = false)
         if (this.mentionOpen) return (this.mentionOpen = false)
         if (this.leaveMenuOpen) return (this.leaveMenuOpen = false)
@@ -268,7 +270,7 @@
       }
       if (event.key === 's' || event.key === 'S') {
         event.preventDefault()
-        this.syncSeekToRoom()
+        this.toggleAudioFollow()
         return
       }
       if (event.key === '?') {

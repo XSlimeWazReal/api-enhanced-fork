@@ -140,12 +140,16 @@
       audio.volume = this.audioVolume
       const syncAudio = () => {
         if (this.audioSwitching) return
+        if (this.applyPendingSeek) this.applyPendingSeek()
         this.audioCurrentTime = Number(audio.currentTime) || 0
         this.audioDuration =
           Number.isFinite(audio.duration) && audio.duration > 0
             ? audio.duration
             : Number(this.playingInfo.duration) || 0
         this.audioPlaying = !audio.paused && !audio.ended
+        if (this.updateAudioFollow) this.updateAudioFollow()
+        if (this.prefetchNextAudio) this.prefetchNextAudio()
+        if (this.maybePreEndHeartbeat) this.maybePreEndHeartbeat()
       }
       ;[
         'timeupdate',
@@ -162,9 +166,11 @@
       audio.onended = () => {
         syncAudio()
         if (this.roomInfo.roomId) {
+          const songId = Number(this.playingInfo.songId) || 0
           log('info', 'Audio', '播放结束，立即触发心跳同步下一首')
+          this.tryOptimisticAdvance?.()
           this.lastHeartbeatTime = Date.now()
-          this.heartbeat().catch(() => {})
+          this.syncAfterPlaybackEnd(songId).catch(() => {})
         }
       }
       if (!window.LT.MOCK) syncAudio()

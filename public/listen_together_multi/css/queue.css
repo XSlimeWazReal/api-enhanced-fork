@@ -34,6 +34,29 @@
   gap: 2px;
 }
 
+.lt-sort__field {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 0 6px;
+  border: 1px solid var(--lt-line);
+  border-radius: var(--lt-r-full);
+  color: var(--lt-text-3);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.lt-sort__field:hover {
+  color: var(--lt-text);
+  border-color: var(--lt-line-strong);
+}
+
+.lt-sort__field .lt-icon {
+  width: auto;
+  font-size: 10px;
+}
+
 /* ==========================================================================
    队列
    ========================================================================== */
@@ -228,6 +251,21 @@
   font-size: 10.5px;
   color: var(--lt-text-3);
   white-space: nowrap;
+}
+
+.lt-track__zan {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--lt-text-3);
+  font-family: var(--lt-font-num);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.lt-track__zan .lt-icon {
+  width: auto;
+  font-size: 10px;
 }
 
 /* ==========================================================================

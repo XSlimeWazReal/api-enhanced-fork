@@ -79,7 +79,7 @@
                   <small>{{ song.artist }}</small>
                 </div>
                 <span class="lt-membercard__song-count">
-                  <i class="lt-icon fa-solid fa-heart" aria-hidden="true"></i>
+                  <i class="lt-icon fa-solid fa-thumbs-up" aria-hidden="true"></i>
                   {{ song.zanCnt }}
                 </span>
               </li>

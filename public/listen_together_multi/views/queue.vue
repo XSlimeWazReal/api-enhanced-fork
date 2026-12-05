@@ -7,6 +7,31 @@
           >
         </div>
         <div class="lt-colhead__actions">
+          <template v-if="queueTab === 'played'">
+            <button
+              class="lt-sort__field"
+              :title="playedSortBy === 'time' ? '按播放时间排序' : '按赞数排序'"
+              @click="togglePlayedSortBy"
+            >
+              <i
+                class="lt-icon"
+                :class="playedSortBy === 'time' ? 'fa-regular fa-clock' : 'fa-solid fa-thumbs-up'"
+                aria-hidden="true"
+              ></i>
+              {{ playedSortBy === 'time' ? '时间' : '赞数' }}
+            </button>
+            <button
+              class="lt-icon-btn"
+              :title="playedSortDir === 'desc' ? '当前降序，点击升序' : '当前升序，点击降序'"
+              @click="togglePlayedSortDir"
+            >
+              <i
+                class="lt-icon"
+                :class="playedSortDir === 'desc' ? 'fa-solid fa-arrow-down-long' : 'fa-solid fa-arrow-up-long'"
+                aria-hidden="true"
+              ></i>
+            </button>
+          </template>
           <button class="lt-icon-btn" title="刷新队列" @click="refreshQueue">
             <i class="lt-icon fa-solid fa-rotate-right" aria-hidden="true"></i>
           </button>
@@ -121,7 +146,7 @@
         </div>
 
         <div
-          v-for="(song, pi) in playedSongs"
+          v-for="(song, pi) in sortedPlayedSongs"
           :key="'played-' + song.bizId + '-' + pi"
           class="lt-track"
         >
@@ -141,6 +166,10 @@
               <span class="lt-chip" :class="song.isMine ? 'is-mine' : ''"
                 >{{ songSource(song).label }}</span
               >
+              <span class="lt-track__zan">
+                <i class="lt-icon fa-solid fa-thumbs-up" aria-hidden="true"></i>
+                {{ song.zanCnt }}
+              </span>
               <span v-if="song.playTime" class="lt-track__time"
                 >{{ formatRelativeTime(song.playTime) }}</span
               >

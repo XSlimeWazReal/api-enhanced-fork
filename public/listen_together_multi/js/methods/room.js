@@ -262,9 +262,6 @@
       this.localPaused = true
       this.audioPlaying = false
       this.audioSwitching = false
-      this._seekPreviewing = false
-      clearTimeout(this._seekTimer)
-      this._seekTimer = 0
       this.playingInfo.status = 'PAUSE'
       if (audio) {
         audio.onloadedmetadata = null
@@ -470,6 +467,7 @@
       this.chatOpen = false
       this.chatInput = ''
       this.emojiPickerOpen = false
+      this.stickerPanelOpen = false
       this.mentionOpen = false
       this.pane = 'stage'
       this.immersive = false
@@ -500,6 +498,15 @@
       this.audioPlaying = false
       this.audioCurrentTime = 0
       this.audioDuration = 0
+      this.audioDrift = 0
+      this.audioRate = 1
+      this.audioServerProgress = 0
+      this._followActive = false
+      this._lastHardSeekSongId = ''
+      this._lastHardSeekAt = 0
+      this._preEndHeartbeatSongId = 0
+      this._optimisticSwitch = null
+      this._pendingSeek = null
       clearTimeout(this.matchTimeoutTimer)
       clearTimeout(this._imStatusTimer)
       clearTimeout(this._imQueueTimer)
@@ -580,10 +587,89 @@
       poll()
     },
 
+    recordHeartbeatTiming(data, clientSentAt, clientReceivedAt) {
+      const rtt = Number(clientReceivedAt) - Number(clientSentAt)
+      if (Number.isFinite(rtt) && rtt > 0) {
+        this.heartbeatRttMs = this.heartbeatRttMs
+          ? Math.round(this.heartbeatRttMs * 0.7 + rtt * 0.3)
+          : Math.round(rtt)
+      }
+      const serverSentAt = Number(data?.heartbeatRequestSentAt) || 0
+      if (serverSentAt) {
+        const outbound = serverSentAt - clientSentAt
+        if (outbound >= 0 && outbound < 5000) {
+          this.heartbeatOutboundMs = this.heartbeatOutboundMs
+            ? Math.round(this.heartbeatOutboundMs * 0.7 + outbound * 0.3)
+            : Math.round(outbound)
+        }
+      }
+    },
+
+    heartbeatLeadMs() {
+      const rtt = Number(this.heartbeatRttMs) || 0
+      // 客户端自己掐表得到的总往返时间；预留一点处理余量，
+      // 限制在 0.8–3s，避免刚启动时过晚或网络抖动时过早。
+      return Math.min(3000, Math.max(800, Math.round(rtt * 1.2 + 300)))
+    },
+
+    maybePreEndHeartbeat() {
+      const roomId = this.roomInfo.roomId
+      const audio = document.getElementById('player')
+      const songId = Number(this.playingInfo.songId) || 0
+      if (!roomId || !audio || !songId || audio.paused || audio.ended) return
+      const duration =
+        Number.isFinite(audio.duration) && audio.duration > 0
+          ? audio.duration
+          : Number(this.audioDuration) || 0
+      const remain = duration - (Number(audio.currentTime) || 0)
+      if (!duration || remain <= 0 || remain > this.heartbeatLeadMs() / 1000)
+        return
+      if (this._preEndHeartbeatSongId === songId) return
+      this._preEndHeartbeatSongId = songId
+      this.lastHeartbeatTime = Date.now()
+      this.heartbeat().catch(() => {})
+    },
+
+    heartbeatSampleAt(data, clientSentAt, clientReceivedAt) {
+      const sent = Number(data?.heartbeatRequestSentAt) || 0
+      const received = Number(data?.heartbeatResponseReceivedAt) || 0
+      if (!sent || !received || received < sent) return clientReceivedAt
+      const serverMs = received - sent
+      const roundTrip = Math.max(0, clientReceivedAt - clientSentAt)
+      const networkMs = Math.max(0, (roundTrip - serverMs) / 2)
+      return clientReceivedAt - networkMs - serverMs / 2
+    },
+
+    async syncAfterPlaybackEnd(songId) {
+      const target = Number(songId) || 0
+      if (!target) return
+      for (const delay of [0, 700, 1800]) {
+        if (delay) {
+          await new Promise((resolve) => setTimeout(resolve, delay))
+        }
+        const optimistic = this._optimisticSwitch
+        if (
+          !this.roomInfo.roomId ||
+          (!optimistic && Number(this.playingInfo.songId) !== target)
+        ) {
+          return
+        }
+        this.lastHeartbeatTime = Date.now()
+        await this.heartbeat()
+        if (
+          !this._optimisticSwitch &&
+          Number(this.playingInfo.songId) !== target
+        ) {
+          return
+        }
+      }
+    },
+
     async heartbeat() {
       const roomId = this.roomInfo.roomId
       if (!roomId) return
       const generation = this.pollGeneration
+      const clientSentAt = Date.now()
       try {
         const res = await api({
           url: `/listentogether/multi/match/heartbeat`,
@@ -593,6 +679,12 @@
             cookie: this.getFakeAndroidCookie(),
           },
         })
+        const clientReceivedAt = Date.now()
+        this.recordHeartbeatTiming(
+          res.data?.data || {},
+          clientSentAt,
+          clientReceivedAt,
+        )
         // 退出 / 重新匹配后，旧房间的心跳响应不能把播放状态写回来
         if (
           generation !== this.pollGeneration ||
@@ -607,7 +699,10 @@
           }
           this.consecutiveFailures = 0
           if (hb.roomPlaySongInfo) {
-            this.applyPlayInfo(hb.roomPlaySongInfo)
+            this.applyPlayInfo(
+              hb.roomPlaySongInfo,
+              this.heartbeatSampleAt(hb, clientSentAt, clientReceivedAt),
+            )
             this.maybeSyncQueue(hb.roomPlaySongInfo)
           }
           if (hb.roomInfoDTO?.roomClosed) {
@@ -873,9 +968,17 @@
       }
     },
 
-    applyPlayInfo(playInfo) {
+    applyPlayInfo(playInfo, sampledAt) {
       if (!playInfo || !playInfo.playSong) return
       const ps = playInfo.playSong
+      if (this._optimisticSwitch) {
+        const serverSongId = Number(ps.songId) || 0
+        if (serverSongId === Number(this._optimisticSwitch.from)) {
+          // 客户端已经先切到下一首，服务端还没推进；先保留本地乐观状态。
+          return
+        }
+        this._optimisticSwitch = null
+      }
 
       if (ps.songRcmdUid && Number(ps.songRcmdUid) > 0) {
         if (!this.userNameCache[String(ps.songRcmdUid)]) {
@@ -892,9 +995,10 @@
       if (version) this.playingInfo.version = version
 
       const serverZan = Number(playInfo.playingSongZanCnt || 0)
-      const playedSec = Math.floor((playInfo.playedTime || 0) / 1000)
+      const playedMs = Math.max(0, Number(playInfo.playedTime) || 0)
+      const playedSec = Math.floor(playedMs / 1000)
       const isSameSong = Number(ps.songId) === Number(this.playingInfo.songId)
-      const audio = document.getElementById('player')
+      const previousSong = { ...this.playingInfo }
 
       if (isSameSong) {
         this.playingInfo.zanCnt = Math.max(
@@ -902,25 +1006,28 @@
           this.playingInfo.zanCnt || 0,
         )
         this.playingInfo.playedTime = playedSec
+        this._serverPlayedMs = playedMs
+        this._serverSampledAt = Number(sampledAt) || Date.now()
         if (ps.songBizId) this.playingInfo.bizId = ps.songBizId
         this.playingInfo.songRcmdUid = Number(ps.songRcmdUid || 0)
         this.playingInfo.rcmdType = ps.rcmdType
-
-        if (
-          !this._seekPreviewing &&
-          audio.src &&
-          Math.abs(audio.currentTime - playedSec) > 3
-        ) {
-          try {
-            audio.currentTime = playedSec
-          } catch (e) {}
-        }
+        this.updateAudioFollow()
         return
       }
 
-      this._seekPreviewing = false
-      clearTimeout(this._seekTimer)
-      this._seekTimer = 0
+      this.prependPlayedSong(previousSong)
+      this._serverPlayedMs = playedMs
+      this._serverSampledAt = Number(sampledAt) || Date.now()
+      this._followActive = false
+      this._lastHardSeekSongId = ''
+      this._lastHardSeekAt = 0
+      this._preEndHeartbeatSongId = 0
+      if (this._nextAudioPrefetch?.songId !== Number(ps.songId)) {
+        this._nextAudioPrefetch = null
+      }
+      this.audioRate = 1
+      const nextAudio = document.getElementById('player')
+      if (nextAudio) nextAudio.playbackRate = 1
       this.playingInfo.songId = Number(ps.songId)
       this.playingInfo.bizId = ps.songBizId
       this.playingInfo.songRcmdUid = Number(ps.songRcmdUid || 0)
@@ -958,6 +1065,7 @@
         setTimeout(() => {
           this.fetchFullQueue().catch(() => {})
         }, 1000)
+        this.syncPlayedQueue().catch(() => {})
         this.fetchChat().catch(() => {})
       }
     },
