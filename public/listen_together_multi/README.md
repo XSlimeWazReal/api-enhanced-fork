@@ -82,7 +82,7 @@ pnpm exec mocha -r intelli-espower-loader -t 60000 test/listentogether-fsm.test.
 
 **聊天**
 
-- 文字、内置一起听表情、网易云自定义表情包、Unicode 表情、颜文字；房间表情目录（`/listentogether/emoticon/get`）会按名称补齐 `[心动]` 这类表情，消息里的 `[表情名]` 渲染为行内图片
+- 文字、内置一起听表情、网易云自定义表情包、Unicode 表情、颜文字；房间表情目录（`/listentogether/emoticon/get`）会按名称补齐 `[心动]` 这类表情，服务端只给 `picId` 时用官方 XOR + MD5/Base64 规则换成 CDN 地址，消息里的 `[表情名]` 渲染为行内图片
 - 贴纸按 Discord / Ins 的尺寸展示（消息内 140–192px，表情面板 64px 网格）
 - 自定义表情可删除：面板里点 × 再点一次确认，会同步移除本地收藏与网易云自定义表情（`/social/emoji/cancel`）
 - 歌曲卡片直接加歌；收到的图片表情可一键收藏

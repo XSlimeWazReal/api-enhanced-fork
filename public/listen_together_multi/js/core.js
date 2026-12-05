@@ -349,6 +349,29 @@
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;')
     },
+    // 网易云图片 ID 不能直接拼 CDN，必须先用 magic 做 XOR 再 MD5/Base64。
+    picIdToUrl(picId, format = 'jpg', size = 100) {
+      const id = String(picId || '').trim()
+      if (!/^\d+$/.test(id)) return ''
+      if (typeof window.LT.md5 !== 'function') return ''
+      const magic = '3go8&$8*3*3h0k(2)2'
+      let xored = ''
+      for (let i = 0; i < id.length; i++) {
+        xored += String.fromCharCode(
+          id.charCodeAt(i) ^ magic.charCodeAt(i % magic.length),
+        )
+      }
+      const hash = window.LT.md5(xored)
+      let binary = ''
+      for (let i = 0; i < hash.length; i += 2) {
+        binary += String.fromCharCode(parseInt(hash.slice(i, i + 2), 16))
+      }
+      const encoded = btoa(binary).replace(/\//g, '_').replace(/\+/g, '-')
+      const ext = /^(jpg|jpeg|png|gif|webp)$/i.test(format)
+        ? format.toLowerCase()
+        : 'jpg'
+      return `https://p3.music.126.net/${encoded}/${id}.${ext}?param=${size}y${size}`
+    },
     // 昵称首字：中文取首字，英文取首字母
     initialOf(name) {
       const text = String(name == null ? '' : name).trim()

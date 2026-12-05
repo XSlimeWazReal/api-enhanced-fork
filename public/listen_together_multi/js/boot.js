@@ -7,7 +7,7 @@
 ;(function () {
   'use strict'
 
-  var VERSION = '114'
+  var VERSION = '115'
   window.LT = window.LT || {}
   window.LT.ASSET_VERSION = VERSION
   var BASES = ['https://fastly.jsdelivr.net/npm/', 'https://unpkg.com/']
@@ -34,6 +34,7 @@
   var ICONS = '@fortawesome/fontawesome-free@6.7.2/css/all.min.css'
 
   var SCRIPTS = [
+    'js/md5.js',
     'js/core.js',
     'js/fsm.js',
     'js/stickers.js',

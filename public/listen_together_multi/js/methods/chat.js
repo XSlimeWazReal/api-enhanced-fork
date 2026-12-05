@@ -271,10 +271,6 @@
         const found = this.findStickerByName(emoji.emojiName)
         if (found) emoji = { ...emoji, ...found }
       }
-      if (!emoji) {
-        const token = String(text).match(/^\[([^\]]+)\]$/)
-        if (token) emoji = this.findStickerByName(token[1])
-      }
       // 互动 / 系统消息没有 msgId，服务端还会下发 serverSeq，用它才能让
       // IM 推送与历史回填生成同一个 id
       const stableId = String(

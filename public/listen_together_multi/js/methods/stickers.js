@@ -3,6 +3,7 @@
     api,
     log,
     safeStorage,
+    util,
     HEARTBEAT_INTERVAL,
     STATUS_INTERVAL,
     MATCH_POLL_INTERVAL,
@@ -134,7 +135,10 @@
     },
 
     normalizeSticker(item) {
-      const url = String(item?.emojiImgUrl || item?.url || '')
+      const directUrl = String(item?.emojiImgUrl || item?.url || '')
+      const url = /^https?:\/\//.test(directUrl)
+        ? directUrl
+        : util.picIdToUrl(item?.picId, item?.format, 100)
       if (!/^https?:\/\//.test(url)) return null
       const format =
         item?.format || (url.match(/\.([a-z0-9]+)(?:\?|$)/i) || [])[1] || 'png'
@@ -163,12 +167,13 @@
         (/\.(gif|png|jpe?g|webp)(\?|$)/i.test(String(value.video || ''))
           ? value.video
           : '')
-      if (name && rawUrl) {
+      if (name && (rawUrl || value.picId)) {
         const emoji = this.normalizeSticker({
           emojiId: value.emojiId,
           emojiGroupId: value.emojiGroupId,
           emojiName: name,
           emojiImgUrl: rawUrl,
+          picId: value.picId,
           width: value.width,
           height: value.height,
           format: value.format,
