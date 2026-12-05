@@ -305,9 +305,9 @@
       const resource = item.resourceInfo
       return {
         id: stableId,
-        sendUid: isInteraction ? null : sendUid,
+        sendUid,
         nickname: isInteraction
-          ? '房间互动'
+          ? nickname || '房间互动'
           : isSystem
             ? nickname || '系统'
             : nickname || '听友',
@@ -400,6 +400,129 @@
 
     /* ---------------- 输入 / 草稿 ---------------- */
 
+    toggleEmojiPreview() {
+      this.emojiPreviewEnabled = !this.emojiPreviewEnabled
+      safeStorage.set(
+        'lt_emoji_preview',
+        this.emojiPreviewEnabled ? '1' : '0',
+      )
+      this.$nextTick(() => {
+        if (this.emojiPreviewEnabled) {
+          this.$refs.chatInput?.blur()
+        } else {
+          this.resizeChatInput()
+          this.$refs.chatInput?.focus()
+        }
+      })
+    },
+
+    canMentionMessage(msg) {
+      return !!(msg && msg.sendUid)
+    },
+
+    _isMessageInteractive(target) {
+      return !!(
+        target &&
+        target.closest &&
+        target.closest(
+          'button, a, input, textarea, select, .lt-songcard__add, .lt-msg__emoji-save',
+        )
+      )
+    },
+
+    clearMessagePress() {
+      clearTimeout(this._msgPressTimer)
+      this._msgPressTimer = null
+      this._msgPressStart = null
+    },
+
+    onMessagePointerDown(msg, event) {
+      if (event.button !== undefined && event.button !== 0) return
+      if (this._isMessageInteractive(event.target)) return
+      this.clearMessagePress()
+      this._msgPressStart = { x: event.clientX, y: event.clientY }
+      const x = event.clientX
+      const y = event.clientY
+      this._msgPressTimer = setTimeout(() => {
+        this._msgPressTimer = null
+        this.openMessageMenu(msg, { clientX: x, clientY: y })
+        try {
+          navigator.vibrate?.(8)
+        } catch (e) {}
+      }, 520)
+    },
+
+    onMessagePointerMove(event) {
+      if (!this._msgPressStart) return
+      const dx = Math.abs(event.clientX - this._msgPressStart.x)
+      const dy = Math.abs(event.clientY - this._msgPressStart.y)
+      if (dx > 10 || dy > 10) this.clearMessagePress()
+    },
+
+    onMessagePointerUp() {
+      this.clearMessagePress()
+    },
+
+    onMessagePointerCancel() {
+      this.clearMessagePress()
+    },
+
+    openMessageMenu(msg, event) {
+      if (!msg) return
+      this.clearMessagePress()
+      event?.preventDefault?.()
+      this.msgMenuMsg = msg
+      this.msgMenuX = Number(event?.clientX) || window.innerWidth / 2
+      this.msgMenuY = Number(event?.clientY) || window.innerHeight / 2
+      this.msgMenuOpen = true
+      this.$nextTick(() => {
+        const el = this.$refs.msgMenu
+        if (!el) return
+        const margin = 8
+        const maxX = Math.max(margin, window.innerWidth - el.offsetWidth - margin)
+        const maxY = Math.max(margin, window.innerHeight - el.offsetHeight - margin)
+        this.msgMenuX = Math.min(Math.max(margin, this.msgMenuX), maxX)
+        this.msgMenuY = Math.min(Math.max(margin, this.msgMenuY), maxY)
+      })
+    },
+
+    closeMessageMenu() {
+      this.msgMenuOpen = false
+      this.msgMenuMsg = null
+    },
+
+    mentionMessageSender() {
+      const msg = this.msgMenuMsg
+      if (!msg || !msg.sendUid || !this.roomInfo.chatRoomId) {
+        this.closeMessageMenu()
+        return
+      }
+      const name = String(msg.nickname || '听友').trim()
+      this.closeMessageMenu()
+      if (this.emojiPreviewEnabled) this.toggleEmojiPreview()
+      this.$nextTick(() => {
+        const el = this.$refs.chatInput
+        if (el) {
+          el.focus()
+          const pos = el.value.length
+          el.setSelectionRange(pos, pos)
+        }
+        this.insertEmojiText(`@${name} `)
+      })
+    },
+
+    copyMessageText() {
+      const msg = this.msgMenuMsg
+      if (!msg) return
+      let text = String(msg.text || '')
+      if (!text && msg.emoji) text = `[${msg.emoji.emojiName || '表情'}]`
+      if (!text && msg.songName) {
+        text = `${msg.songName}${msg.artistName ? ' - ' + msg.artistName : ''}`
+      }
+      this.closeMessageMenu()
+      this.copyText(text, '消息')
+    },
+
     chatDraftKey() {
       return this.roomInfo.roomId ? `room:${this.roomInfo.roomId}` : 'room:none'
     },
@@ -430,8 +553,7 @@
     resizeChatInput() {
       const el = this.$refs.chatInput
       if (!el) return
-      el.style.height = 'auto'
-      el.style.height = `${Math.min(120, el.scrollHeight)}px`
+      el.style.height = ''
     },
 
     onChatInputChange() {
@@ -473,6 +595,9 @@
         this.sendChat()
         return
       }
+      if (event.key === 'Escape' && this.stickerPanelOpen) {
+        this.stickerPanelOpen = false
+      }
       if (event.key === 'Escape' && this.emojiPickerOpen) {
         this.emojiPickerOpen = false
       }
@@ -508,8 +633,8 @@
     },
 
     updateMentionQuery() {
-      const el = this.$refs.chatInput
       const value = this.chatInput
+      const el = this.$refs.chatInput
       const caret =
         el && typeof el.selectionStart === 'number'
           ? el.selectionStart
@@ -528,8 +653,8 @@
 
     applyMention(user) {
       const name = String(user?.nickname || '').trim()
-      const el = this.$refs.chatInput
       if (!name) return
+      const el = this.$refs.chatInput
       const value = this.chatInput
       const caret =
         el && typeof el.selectionStart === 'number'

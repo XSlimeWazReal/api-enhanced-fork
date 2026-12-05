@@ -55,6 +55,11 @@
             <div
               class="lt-msg"
               :class="{ 'is-system': msg.isSystem, 'is-me': isMeUid(msg.sendUid) }"
+              @contextmenu.prevent="openMessageMenu(msg, $event)"
+              @pointerdown="onMessagePointerDown(msg, $event)"
+              @pointermove="onMessagePointerMove($event)"
+              @pointerup="onMessagePointerUp()"
+              @pointercancel="onMessagePointerCancel()"
             >
               <template v-if="!msg.isSystem">
                 <img
@@ -150,10 +155,13 @@
           class="lt-composer"
           :class="{ 'is-disabled': !roomInfo.chatRoomId }"
         >
+          <lt-sticker
+            v-if="stickerPanelOpen"
+            @sticker="sendSticker"
+          ></lt-sticker>
           <lt-emoji
             v-if="emojiPickerOpen"
-            @insert="insertEmojiText"
-            @sticker="sendSticker"
+            @insert="insertEmojiToken"
           ></lt-emoji>
 
           <div
@@ -175,32 +183,76 @@
             </button>
           </div>
 
-          <textarea
-            ref="chatInput"
-            v-model="chatInput"
-            class="lt-composer__input"
-            rows="1"
-            maxlength="100"
-            :placeholder="roomInfo.chatRoomId ? '说点什么…（Ctrl+Enter 发送）' : '房间还没有聊天室'"
-            :disabled="!roomInfo.chatRoomId"
-            @keydown="onChatKeydown"
-            @input="onChatInputChange"
-          ></textarea>
+          <div class="lt-composer__field">
+            <textarea
+              v-show="!emojiPreviewEnabled"
+              ref="chatInput"
+              v-model="chatInput"
+              class="lt-composer__input"
+              rows="1"
+              maxlength="100"
+              :placeholder="roomInfo.chatRoomId ? '说点什么…（Ctrl+Enter 发送）' : '房间还没有聊天室'"
+              :disabled="!roomInfo.chatRoomId"
+              @keydown="onChatKeydown"
+              @input="onChatInputChange"
+            ></textarea>
+
+            <div
+              v-if="emojiPreviewEnabled"
+              class="lt-composer__preview lt-composer__preview--field"
+            >
+              <span
+                v-if="!chatInput"
+                class="lt-composer__preview-placeholder"
+                >{{ roomInfo.chatRoomId ? '说点什么…（Ctrl+Enter 发送）' : '房间还没有聊天室' }}</span
+              >
+              <span
+                v-else
+                class="lt-composer__preview-body"
+                v-html="formatMessageText(chatInput)"
+              ></span>
+            </div>
+          </div>
 
           <div class="lt-composer__bar">
             <button
               class="lt-icon-btn"
-              :class="{ 'is-active': emojiPickerOpen }"
-              title="表情"
+              :class="{ 'is-active': emojiPreviewEnabled }"
+              :title="emojiPreviewEnabled ? '关闭表情预览，显示原始文本' : '打开表情预览'"
+              @click="toggleEmojiPreview"
+            >
+              <i
+                class="lt-icon"
+                :class="emojiPreviewEnabled ? 'fa-solid fa-eye' : 'fa-regular fa-eye-slash'"
+                aria-hidden="true"
+              ></i>
+            </button>
+            <button
+              class="lt-icon-btn"
+              :class="{ 'is-active': stickerPanelOpen }"
+              title="贴纸表情"
               :disabled="!roomInfo.chatRoomId"
-              @click="emojiPickerOpen = !emojiPickerOpen"
+              @click="toggleStickerPanel"
+            >
+              <i
+                class="lt-icon fa-solid fa-note-sticky"
+                aria-hidden="true"
+              ></i>
+            </button>
+            <button
+              class="lt-icon-btn"
+              :class="{ 'is-active': emojiPickerOpen }"
+              title="文字表情"
+              :disabled="!roomInfo.chatRoomId || emojiPreviewEnabled"
+              @click="toggleEmojiPanel"
             >
               <i class="lt-icon fa-solid fa-face-smile" aria-hidden="true"></i>
             </button>
             <button
               class="lt-icon-btn"
               title="提及成员"
-              :disabled="!roomInfo.chatRoomId"
+              :disabled="!roomInfo.chatRoomId || emojiPreviewEnabled"
+              @mousedown.prevent
               @click="openMentions('@')"
             >
               <span style="font-weight: 700; font-size: 15px">@</span>
@@ -309,4 +361,45 @@
           </button>
         </div>
       </template>
+
+      <div
+        v-if="msgMenuOpen && msgMenuMsg"
+        class="lt-msgmenu-layer"
+        @pointerdown="closeMessageMenu"
+      >
+        <div
+          ref="msgMenu"
+          class="lt-msgmenu"
+          :style="{ left: msgMenuX + 'px', top: msgMenuY + 'px' }"
+          @pointerdown.stop
+        >
+          <button
+            v-if="canMentionMessage(msgMenuMsg)"
+            class="lt-msgmenu__item"
+            type="button"
+            @click="mentionMessageSender"
+          >
+            <i class="lt-icon fa-solid fa-at" aria-hidden="true"></i>
+            @{{ msgMenuMsg.nickname || '发送者' }}
+          </button>
+          <button
+            v-if="msgMenuMsg.text || msgMenuMsg.cover || msgMenuMsg.emojiUrl"
+            class="lt-msgmenu__item"
+            type="button"
+            @click="copyMessageText"
+          >
+            <i class="lt-icon fa-regular fa-copy" aria-hidden="true"></i>
+            复制文本
+          </button>
+          <button
+            v-if="msgMenuMsg.emoji"
+            class="lt-msgmenu__item"
+            type="button"
+            @click="saveSticker(msgMenuMsg.emoji); closeMessageMenu()"
+          >
+            <i class="lt-icon fa-regular fa-bookmark" aria-hidden="true"></i>
+            收藏表情
+          </button>
+        </div>
+      </div>
 </template>

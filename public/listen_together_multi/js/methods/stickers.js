@@ -27,6 +27,96 @@
       )
     },
 
+    emojiApi(config) {
+      return api({
+        ...config,
+        transformResponse: [(data) => util.parseBigJson(data)],
+      })
+    },
+
+    toggleStickerPanel() {
+      const next = !this.stickerPanelOpen
+      this.stickerPanelOpen = next
+      this.emojiPickerOpen = false
+      if (next) this.ensureStickerGroups().catch(() => {})
+    },
+
+    toggleEmojiPanel() {
+      const next = !this.emojiPickerOpen
+      this.emojiPickerOpen = next
+      this.stickerPanelOpen = false
+      if (next) this.fetchEmojiCatalog().catch(() => {})
+    },
+
+    async ensureStickerGroups(force = false) {
+      if (this.mockMode) {
+        this.stickerGroups = [{ id: 'mock', name: '贴纸表情' }]
+        this.stickerGroupId = 'mock'
+        this.stickerGroupStickers = this.stickerList
+        return
+      }
+      if (!this.account.login || this._stickerGroupsLoading) return
+      if (!force && this.stickerGroups.length) {
+        if (!this.stickerGroupStickers.length && this.stickerGroupId)
+          await this.loadStickerGroup(this.stickerGroupId)
+        return
+      }
+      this._stickerGroupsLoading = true
+      try {
+        const res = await this.emojiApi({
+          url: '/social/emoji/groups',
+          method: 'get',
+          params: { resourceType: 3 },
+        })
+        const groups = (res.data?.data?.emojiGroups || [])
+          .filter(Boolean)
+          .map((group) => ({
+            id: String(group.id),
+            name: group.name || '表情',
+            edit: group.edit === true,
+          }))
+        this.stickerGroups = groups
+        if (!groups.some((group) => group.id === this.stickerGroupId))
+          this.stickerGroupId = groups[0]?.id || ''
+        if (this.stickerGroupId) await this.loadStickerGroup(this.stickerGroupId)
+      } catch (e) {
+        log('warn', 'Sticker', '贴纸分组加载失败', e?.message || e)
+      } finally {
+        this._stickerGroupsLoading = false
+      }
+    },
+
+    async loadStickerGroup(groupId, force = false) {
+      const id = String(groupId || '')
+      if (!id) return
+      if (!this._stickerGroupCache) this._stickerGroupCache = {}
+      if (!force && Array.isArray(this._stickerGroupCache[id])) {
+        this.stickerGroupStickers = this._stickerGroupCache[id]
+        return
+      }
+      this.stickerGroupLoading = true
+      try {
+        const list = await this.fetchStickerGroup(id, 100)
+        this._stickerGroupCache[id] = list
+        if (String(this.stickerGroupId) === id)
+          this.stickerGroupStickers = list
+      } catch (e) {
+        log('warn', 'Sticker', '贴纸分组详情加载失败', e?.message || e)
+        this._stickerGroupCache[id] = []
+        if (String(this.stickerGroupId) === id) this.stickerGroupStickers = []
+      } finally {
+        this.stickerGroupLoading = false
+      }
+    },
+
+    async setStickerGroup(groupId) {
+      const id = String(groupId || '')
+      if (!id || id === this.stickerGroupId) return
+      this.stickerGroupId = id
+      this.stickerGroupStickers = []
+      await this.loadStickerGroup(id)
+    },
+
     async ensureCloudStickers(force = false, append = false) {
       if (this.mockMode) {
         this.cloudLoaded = true
@@ -66,16 +156,33 @@
           const editable = groups.filter((group) => group.edit)
           if (!editable.some((group) => group.id === this.cloudGroupId))
             this.cloudGroupId = editable[0]?.id || ''
-          if (this.listenGroupId) {
-            try {
-              const listenList = await this.fetchStickerGroup(
-                this.listenGroupId,
-                100,
-              )
-              if (listenList.length) this.listenStickers = listenList
-            } catch (e) {
-              log('warn', 'Sticker', '一起听表情组加载失败', e?.message || e)
-            }
+          const stickerGroups = groups.filter((group) => !group.edit)
+          if (stickerGroups.length) {
+            const lists = await Promise.all(
+              stickerGroups.map(async (group) => {
+                try {
+                  return await this.fetchStickerGroup(group.id, 100)
+                } catch (e) {
+                  log(
+                    'warn',
+                    'Sticker',
+                    '贴纸表情组加载失败: ' + group.name,
+                    e?.message || e,
+                  )
+                  return []
+                }
+              }),
+            )
+            const seen = new Set()
+            this.stickerStickers = lists.flat().filter((emoji) => {
+              if (!emoji || seen.has(emoji.emojiImgUrl)) return false
+              seen.add(emoji.emojiImgUrl)
+              return true
+            })
+            const listenList = this.stickerStickers.filter(
+              (emoji) => emoji.emojiGroupId === String(this.listenGroupId),
+            )
+            if (listenList.length) this.listenStickers = listenList
           }
         }
         if (!this.cloudGroupId) {
@@ -133,11 +240,11 @@
         safeStorage.get('comment_expression_update_time') || '0'
       try {
         const results = await Promise.allSettled([
-          api({
+          this.emojiApi({
             url: '/social/emoji/bff/home/all',
             method: 'get',
           }),
-          api({
+          this.emojiApi({
             url: '/comment/expression/list',
             method: 'get',
             params: { updateTime },
@@ -172,15 +279,16 @@
     },
 
     async openMyStickers() {
-      this.emojiTab = 'pack'
+      this.emojiTab = 'custom'
       await this.ensureCloudStickers()
     },
 
     async setEmojiTab(tab) {
-      this.emojiTab = ['pack', 'unicode', 'kaomoji'].includes(tab)
+      this.emojiTab = ['custom', 'sticker', 'text'].includes(tab)
         ? tab
-        : 'pack'
-      if (this.emojiTab === 'pack') await this.ensureCloudStickers()
+        : 'custom'
+      await this.ensureCloudStickers()
+      if (this.emojiTab === 'text') await this.fetchEmojiCatalog()
     },
 
     async refreshCloudStickers() {
@@ -202,24 +310,40 @@
     },
 
     async fetchStickerGroup(groupId, size = 100) {
-      const res = await api({
-        url: '/social/emoji/groups/detail/page',
-        method: 'get',
-        params: {
-          emojiGroupId: String(groupId),
-          cursor: '',
-          size,
-        },
-      })
-      const raw = res.data?.data?.emojis || []
-      return raw
-        .map((item) =>
-          this.normalizeSticker({
+      const id = String(groupId)
+      const all = []
+      const seen = new Set()
+      const seenCursors = new Set()
+      let cursor = ''
+      let more = true
+      while (more) {
+        const res = await this.emojiApi({
+          url: '/social/emoji/groups/detail/page',
+          method: 'get',
+          params: {
+            emojiGroupId: id,
+            cursor,
+            size,
+          },
+        })
+        const data = res.data?.data || {}
+        const raw = data.emojis || []
+        for (const item of raw) {
+          const emoji = this.normalizeSticker({
             ...item,
-            emojiGroupId: item.emojiGroupId ?? groupId,
-          }),
-        )
-        .filter(Boolean)
+            emojiGroupId: item.emojiGroupId ?? id,
+          })
+          if (!emoji || seen.has(emoji.emojiImgUrl)) continue
+          seen.add(emoji.emojiImgUrl)
+          all.push(emoji)
+        }
+        more = data.page?.more === true
+        const next = data.page?.cursor || ''
+        if (!more || !next || seenCursors.has(next)) break
+        seenCursors.add(next)
+        cursor = next
+      }
+      return all
     },
 
     normalizeSticker(item) {
@@ -233,7 +357,10 @@
       return {
         emojiId: String(item?.emojiId ?? 0),
         emojiGroupId: String(item?.emojiGroupId ?? 0),
-        emojiName: String(item?.emojiName || item?.name || '表情').slice(0, 80),
+        emojiName:
+          String(item?.emojiName || item?.name || '表情')
+            .trim()
+            .slice(0, 80) || '表情',
         emojiImgUrl: url,
         width: Math.min(4096, Math.max(1, Number(item?.width) || 160)),
         height: Math.min(4096, Math.max(1, Number(item?.height) || 160)),
@@ -292,7 +419,7 @@
       if (!force && this.roomEmojisLoaded) return
       this.roomEmojisLoading = true
       try {
-        const res = await api({
+        const res = await this.emojiApi({
           url: '/listentogether/emoticon/get',
           method: 'get',
           params: { scenes: '["chat"]' },
@@ -318,8 +445,12 @@
     findStickerByName(name) {
       const key = String(name || '').trim()
       if (!key) return null
-      return (this.myStickers || []).find(
-        (emoji) => String(emoji.emojiName || '') === key,
+      return (
+        (this.emojiByName || {})[key] ||
+        (this.myStickers || []).find(
+          (emoji) => String(emoji.emojiName || '') === key,
+        ) ||
+        null
       )
     },
 
@@ -447,13 +578,28 @@
           this.persistStickers()
         }
         if (cloudRemoved) {
+          const sameEmoji = (entry) =>
+            String(entry.emojiId) === String(emoji.emojiId) &&
+            String(entry.emojiGroupId) === String(emoji.emojiGroupId)
           this.cloudStickers = this.cloudStickers.filter(
-            (entry) =>
-              !(
-                String(entry.emojiId) === String(emoji.emojiId) &&
-                String(entry.emojiGroupId) === String(emoji.emojiGroupId)
-              ),
+            (entry) => !sameEmoji(entry),
           )
+          this.stickerStickers = this.stickerStickers.filter(
+            (entry) => !sameEmoji(entry),
+          )
+          this.stickerGroupStickers = this.stickerGroupStickers.filter(
+            (entry) => !sameEmoji(entry),
+          )
+          if (this._stickerGroupCache) {
+            for (const id of Object.keys(this._stickerGroupCache)) {
+              const list = this._stickerGroupCache[id]
+              if (Array.isArray(list)) {
+                this._stickerGroupCache[id] = list.filter(
+                  (entry) => !sameEmoji(entry),
+                )
+              }
+            }
+          }
           this.savedStickers = this.savedStickers.filter(
             (saved) => saved.emojiImgUrl !== emoji.emojiImgUrl,
           )
@@ -499,8 +645,14 @@
         this.persistStickers()
       }
       this.emojiUrlInput = ''
-      this.emojiTab = 'pack'
+      this.emojiTab = 'custom'
       this.message = '表情已保存到本地'
+    },
+
+    insertEmojiToken(item) {
+      const emoji = this.normalizeSticker(item)
+      if (!emoji || !emoji.emojiName || emoji.emojiName === '表情') return
+      this.insertEmojiText(`[${emoji.emojiName}]`)
     },
 
     async sendSticker(item) {
@@ -521,6 +673,7 @@
         })
         if (res.data.code === 200) {
           this.emojiPickerOpen = false
+          this.stickerPanelOpen = false
           await this.fetchChat()
           this.message = '表情已发送'
         } else {

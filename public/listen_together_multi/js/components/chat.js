@@ -17,6 +17,8 @@
       },
       beforeUnmount() {
         this.saveChatDraft()
+        this.clearMessagePress?.()
+        this.closeMessageMenu?.()
         if (this.mentionOpen) this.mentionOpen = false
       },
       watch: {
@@ -33,7 +35,14 @@
     'lt-emoji': {
       template: '#tpl-emoji',
       mounted() {
-        if (this.emojiTab === 'pack') this.ensureCloudStickers().catch(() => {})
+        this.fetchEmojiCatalog().catch(() => {})
+      },
+    },
+
+    'lt-sticker': {
+      template: '#tpl-sticker',
+      mounted() {
+        this.ensureStickerGroups().catch(() => {})
       },
     },
   })
