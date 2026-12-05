@@ -370,7 +370,22 @@
       const ext = /^(jpg|jpeg|png|gif|webp)$/i.test(format)
         ? format.toLowerCase()
         : 'jpg'
-      return `https://p3.music.126.net/${encoded}/${id}.${ext}?param=${size}y${size}`
+      return `https://p3.music.126.net/${encoded}/${id}.${ext}?param=${size}y-1`
+    },
+    // picId / emojiId 超过 Number.MAX_SAFE_INTEGER，直接 JSON.parse 会
+    // 丢低位（例如 109951171993693457 变成 ...460，指向完全不同的图）。
+    // 这里先把大整数转成字符串再解析，保证 CDN 路径用的是原始 ID。
+    parseBigJson(data) {
+      if (typeof data !== 'string') return data
+      try {
+        const safe = data.replace(
+          /([:\[,]\s*)(-?\d{15,})(?=\s*[,\]}])/g,
+          '$1"$2"',
+        )
+        return JSON.parse(safe)
+      } catch (e) {
+        return JSON.parse(data)
+      }
     },
     // 昵称首字：中文取首字，英文取首字母
     initialOf(name) {

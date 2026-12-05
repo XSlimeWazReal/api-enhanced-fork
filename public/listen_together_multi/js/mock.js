@@ -516,13 +516,23 @@
       window.LT.vm.myPlaylists = mockPlaylists
       window.LT.vm.myPlaylistsLoaded = true
       window.LT.vm.myPlaylistsLoading = false
+      window.LT.vm.collectPlaylists = mockPlaylists.filter(
+        (item) => !item.subscribed,
+      )
+      window.LT.vm.collectPlaylistsLoaded = true
+      return
+    }
+    if (ui === 'sticker') {
+      window.LT.vm.pane = 'chat'
+      window.LT.vm.chatOpen = true
+      window.LT.vm.stickerPanelOpen = true
       return
     }
     if (ui === 'emoji') {
       window.LT.vm.pane = 'chat'
       window.LT.vm.chatOpen = true
       window.LT.vm.emojiPickerOpen = true
-      window.LT.vm.emojiTab = 'pack'
+      window.LT.vm.emojiTab = 'custom'
       window.LT.vm.cloudLoaded = true
       window.LT.vm.cloudStickers = [
         {

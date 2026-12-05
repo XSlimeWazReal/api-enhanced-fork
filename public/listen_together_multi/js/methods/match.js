@@ -387,8 +387,10 @@
         const record = {
           imChatRoomMsgBody: { text, mainStateText: text },
           // 互动消息（点赞/顶歌/切歌）按系统消息展示，不显示成发送者的聊天气泡
-          sendUid: isInteraction ? null : sendUid || null,
-          nickname: isInteraction ? '房间互动' : serverExt.nickname || '',
+          sendUid: sendUid || null,
+          nickname: isInteraction
+            ? serverExt.nickname || '房间互动'
+            : serverExt.nickname || '',
           avatarUrl: isInteraction ? '' : serverExt.avatarUrl || '',
           serverExt: {
             msgId: String(
@@ -521,6 +523,7 @@
         this._imQueueTimer = null
         if (!this.roomInfo.roomId) return
         this.fetchFullQueue().catch(() => {})
+        this.syncPlayedQueue().catch(() => {})
       }, 700)
     },
 

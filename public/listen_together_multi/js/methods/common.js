@@ -8,7 +8,6 @@
       try {
         await this.login(true)
         this.fetchEmojiCatalog().catch(() => {})
-        this.ensureCloudStickers().catch(() => {})
       } catch (e) {
         log('error', 'App', '初始化异常', e)
       } finally {

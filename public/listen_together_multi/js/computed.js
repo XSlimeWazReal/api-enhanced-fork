@@ -117,6 +117,22 @@
       return util.clamp((this.audioCurrentTime / max) * 100, 0, 100)
     },
 
+    audioDriftText() {
+      const ms = Number(this.audioDrift) || 0
+      return (ms >= 0 ? '+' : '') + (ms / 1000).toFixed(1) + 's'
+    },
+
+    audioDriftClass() {
+      const abs = Math.abs(Number(this.audioDrift) || 0)
+      if (abs >= 2000) return 'is-danger'
+      if (abs >= 500) return 'is-warn'
+      return 'is-ok'
+    },
+
+    audioRateText() {
+      return (Number(this.audioRate) || 1).toFixed(2) + 'x'
+    },
+
     songName() {
       return (
         this.playingInfo.name ||
@@ -213,15 +229,55 @@
     },
 
     /* ---------------- 聊天 ---------------- */
+    customStickerList() {
+      const result = []
+      const seen = new Set()
+      for (const item of [...this.cloudStickers, ...this.savedStickers]) {
+        const emoji = this.normalizeSticker(item)
+        if (!emoji || seen.has(emoji.emojiImgUrl)) continue
+        seen.add(emoji.emojiImgUrl)
+        result.push(emoji)
+      }
+      return result
+    },
+
+    stickerList() {
+      const source = this.stickerStickers.length
+        ? this.stickerStickers
+        : this.listenStickers.length
+          ? this.listenStickers
+          : LISTEN_STICKERS
+      const result = []
+      const seen = new Set()
+      for (const item of source) {
+        const emoji = this.normalizeSticker(item)
+        if (!emoji || seen.has(emoji.emojiImgUrl)) continue
+        seen.add(emoji.emojiImgUrl)
+        result.push(emoji)
+      }
+      return result
+    },
+
+    textStickerList() {
+      const source = [...this.vipStickers, ...this.roomEmojis]
+      const result = []
+      const seen = new Set()
+      for (const item of source) {
+        const emoji = this.normalizeSticker(item)
+        if (!emoji || !emoji.emojiName || seen.has(emoji.emojiName)) continue
+        seen.add(emoji.emojiName)
+        result.push(emoji)
+      }
+      return result
+    },
+
     myStickers() {
       const result = []
       const seen = new Set()
       for (const item of [
-        ...(this.listenStickers.length ? this.listenStickers : LISTEN_STICKERS),
-        ...this.vipStickers,
-        ...this.roomEmojis,
-        ...this.cloudStickers,
-        ...this.savedStickers,
+        ...this.stickerList,
+        ...this.textStickerList,
+        ...this.customStickerList,
       ]) {
         const emoji = this.normalizeSticker(item)
         if (!emoji || seen.has(emoji.emojiImgUrl)) continue
@@ -233,14 +289,31 @@
 
     emojiByName() {
       const map = {}
-      for (const emoji of this.myStickers) {
-        if (emoji.emojiName) map[emoji.emojiName] = emoji
+      // 文字表情优先：VIP/评论列表 > 房间列表 > 贴纸组 > 自定义。
+      // 同名时绝不让贴纸图片覆盖官方文字表情。
+      for (const item of [
+        ...this.vipStickers,
+        ...this.roomEmojis,
+        ...this.stickerList,
+        ...this.customStickerList,
+      ]) {
+        const emoji = this.normalizeSticker(item)
+        const name = String(emoji?.emojiName || '').trim()
+        if (!name || name === '表情') continue
+        if (!map[name]) map[name] = emoji
       }
       return map
     },
 
     builtinStickers() {
-      return this.listenStickers.length ? this.listenStickers : LISTEN_STICKERS
+      return this.stickerList
+    },
+
+    stickerGroupEditable() {
+      const group = (this.stickerGroups || []).find(
+        (item) => String(item.id) === String(this.stickerGroupId),
+      )
+      return !!(group && group.edit)
     },
 
     mentionCandidates() {
@@ -253,6 +326,21 @@
           return !query || name.toLowerCase().includes(query)
         })
         .slice(0, 8)
+    },
+
+    sortedPlayedSongs() {
+      const dir = this.playedSortDir === 'asc' ? 1 : -1
+      return (this.playedSongs || []).slice().sort((a, b) => {
+        const timeA = Number(a.playEnd) || Number(a.playTime) || 0
+        const timeB = Number(b.playEnd) || Number(b.playTime) || 0
+        const valueA =
+          this.playedSortBy === 'zan' ? Number(a.zanCnt) || 0 : timeA
+        const valueB =
+          this.playedSortBy === 'zan' ? Number(b.zanCnt) || 0 : timeB
+        if (valueA !== valueB) return (valueA - valueB) * dir
+        if (timeA !== timeB) return (timeA - timeB) * dir
+        return String(a.bizId || '').localeCompare(String(b.bizId || ''))
+      })
     },
 
     chatNewIndex() {
