@@ -49,6 +49,15 @@ pnpm exec mocha -r intelli-espower-loader -t 60000 test/listentogether-fsm.test.
 
 覆盖：未选歌守卫、创建 → 进房 → 退出、匹配 → ack → 已占用、分享加入、mock 房间。
 
+## 表情预览开关
+
+聊天输入框保持原生 `textarea`，避免 contenteditable 在 Firefox / 移动端的选区问题。
+
+- 输入框里始终是 `[心动]` 原始占位符，光标、粘贴、撤销都走浏览器原生行为；
+- 输入区眼睛开关打开时隐藏 textarea，用消息渲染器 `formatMessageText` 在原位置显示预览；关闭时回到原始 textarea。两者固定同一宽高；
+- 文字表情点击后在光标处插入 `[表情名]`；
+- 消息列表本身始终用消息渲染器把 `[表情名]` 转成内联图片。
+
 ## 功能
 
 **房间**
@@ -61,12 +70,13 @@ pnpm exec mocha -r intelli-espower-loader -t 60000 test/listentogether-fsm.test.
 - 在线人数以服务端 `onlineNums` 为准；IM 30005、status、邀请页拿到的都是**部分名单**（实测 20 人在线时 30005 每次都只给同样的 6 条，不是分批；邀请页甚至更少）。这些部分名单现在只用来触发 `/room/user/list`，不再进入成员列表
 - 三路名单按 uid 合并：IM 优先，HTTP 与邀请页只补充新成员；邀请页在进房后补拉一次
 - 房间类型（公开匹配房 / 关注一起听 / 私密 / 公开好友房 / 特殊房）、权限、加歌冷却倒计时（以服务端 `data.nextAddSongDuration` 为准，心跳/状态持续覆盖）
-- 待播队列（全量分页拉取）、UP 顶歌、删除自己的推荐、已播历史分页
+- 待播队列（全量分页拉取）、UP 顶歌、删除自己的推荐、已播历史分页；已播接口用 `sort=2` 按 `playEnd` 时间倒序；首次全量后，version 变化用本机上一首 + 最新页补齐；已播列表支持按时间/赞数切换，并支持升序/降序
 - 分享面板：分享链接、房间号、当前歌曲链接，一键复制
 
 **播放**
 
-- 跟随房间心跳与 IM 广播对齐进度，拒绝旧版本状态；暂停只影响本机；拖动进度条是 5 秒本地预览，随后自动回到房间进度
+- 自动跟随默认开启：偏移 >0.3s 开始用 0.5–2x 倍速追，<0.12s 停止，>1s 直接硬 seek；手动拖动进度条会关闭自动跟随，可用 `自动跟随` toggle 或 `S` 重新打开；界面实时显示偏移和当前倍速；结束前 15s 预取下一首音源；客户端同时统计自己掐表的总 RTT 和「客户端发出 → API 服务端发出上游请求」的 outbound 均值；预热提前量用 `clamp(RTT*1.2+300ms, 0.8s, 3s)`，outbound 均值用于观察链路耗时，播放结束立即把待播第一首本地推入播放并预取音源，同时心跳确认；服务端仍返回旧歌时保留乐观状态，确认后才完全对齐
+- 音量条固定宽度，不再 hover 伸长；暂停只影响本机
 - 五档音质（自定义菜单，避免 Firefox 下原生 select 随进度刷新闪烁），自动降级并显示实际音质；音量滚轮 / 静音 / 百分比，静音与音量都会持久化
 - 一起听点赞（可重复）与个人红心分离；请求下一首
 - **长按红心（桌面端也可右键）收藏到指定歌单**：弹出歌单列表，选择后调用 `playlist/tracks` 入库；普通点击仍是喜欢/取消
@@ -82,12 +92,13 @@ pnpm exec mocha -r intelli-espower-loader -t 60000 test/listentogether-fsm.test.
 
 **聊天**
 
-- 文字、一起听表情、网易云自定义表情包、Unicode 表情、颜文字；一起听表情组现在从 `/social/emoji/groups` 的 `groupId=3001/一起听` + `/social/emoji/groups/detail/page` 动态读取，写死数组只作离线兜底；评论/VIP 表情走 `/comment/expression/list` 与 `/social/emoji/bff/home/all`，服务端只给 `picId` 时用官方 XOR + MD5/Base64 规则换成 CDN 地址，消息里的 `[表情名]` 渲染为行内图片
+- 文字、一起听表情、网易云自定义表情包、文字表情；一起听表情组现在从 `/social/emoji/groups` 的 `groupId=3001/一起听` + `/social/emoji/groups/detail/page` 动态读取，写死数组只作离线兜底；评论/VIP 表情走 `/comment/expression/list` 与 `/social/emoji/bff/home/all`，服务端只给 `picId` 时用官方 XOR + MD5/Base64 规则换成 CDN 地址（`?param=100y-1` 只限宽/高比例，保留原比例）；`picId` 是超过 `Number.MAX_SAFE_INTEGER` 的 17 位 ID，服务端和前端都按字符串保留，避免 `...457` 被舍入成 `...460` 指向别人的头像，输入区有贴纸 / 文字表情两个按钮：贴纸面板按 `/social/emoji/groups` 动态显示分组，`edit=true` 的分组内每个表情右上角有 ×，连续点两次删除，组内 `/social/emoji/groups/detail/page` 会按 cursor 拉全量，点击直接发送图片；文字表情面板点击后在光标处插入 `[表情名]`；输入区的眼睛开关打开时隐藏 textarea，用消息渲染器在原位置预览；关掉就回到原始占位符 textarea。消息列表始终把 `[表情名]` 渲染为行内图片
 - 贴纸按 Discord / Ins 的尺寸展示（消息内 140–192px，表情面板 64px 网格）
 - 自定义表情可删除：面板里点 × 再点一次确认，会同步移除本地收藏与网易云自定义表情（`/social/emoji/cancel`）
 - 歌曲卡片直接加歌；收到的图片表情可一键收藏
 - 只有向上滚到顶部才自动补更早历史，向下滚动不触发且会取消在途加载；贴底时后台预取历史不会被顶回顶部；未读分隔；系统通知与互动消息不计入未读
 - 滚上去后右下角出现「回到底部」按钮，带未读数，点击回到底部并清空未读
+- 消息支持桌面右键 / 移动端长按菜单：有 `sendUid` 的消息（包括系统消息）可 @ 发送者，另有复制文本 / 收藏表情；系统消息整体居中，内部歌曲卡片和文字也居中对齐
 - 草稿按房间保存；100 字上限与计数；发送成功后自动回到最新消息；`Ctrl/Cmd + Enter` 发送，`Enter` 换行
 - `@` 提及成员（完整昵称、光标处插入、消息内高亮）
 - 系统 / 互动消息按「文本 + 4 秒窗口」去重，IM 推送与历史回填不会重复出现
@@ -115,7 +126,7 @@ pnpm exec mocha -r intelli-espower-loader -t 60000 test/listentogether-fsm.test.
 - 移动端以及 1024–1439px 窄桌面顶部显示成员头像堆，播放卡在该区间占满可用宽度，点击打开完整成员列表
 - 成员列表先通过 HTTP `/listentogether/multi/match/room/user/list` 拉完整目录，再叠加 IM 实时快照；点击任意成员查看 TA 的推荐统计（共推荐/获赞）、已播歌曲和待播歌曲；成员列表滚动到底部会自动继续拉取
 - 分享：官方链接保持网易云 App 格式，并可直接打开；新增 Demo 链接（默认 `?roomId=...&from=demo`，可选压缩成 `?r=<v1+base64url>`），打开后先显示房间/歌曲/成员落地预览，登录后加入
-- 快捷键：`空格` 播放/暂停、`/` 打开选歌、`M` 静音、`L` 歌词、`Esc` 按视觉层级逐层关闭；有弹层时房间快捷键自动禁用，输入法组合中按 Esc 不会关弹窗
+- 快捷键：`空格` 播放/暂停、`/` 打开选歌、`M` 静音、`L` 歌词、`S` 自动跟随开关、`Esc` 按视觉层级逐层关闭；有弹层时房间快捷键自动禁用，输入法组合中按 Esc 不会关弹窗
 - 加载骨架、空态、Toast；错误统一提示并保留在工作日志里
 
 ## 目录结构
@@ -171,6 +182,7 @@ js/
 - 状态：`/listentogether/multi/match/status/get`
 - 匹配：`/listentogether/multi/match` + SSE `/listentogether/multi/match/events`、`match/ack`、`match/cancel`
 - 房间：`multi/room/create`、`match/exit`
+- 歌单：`/user/playlist/create` / `/user/playlist/collect` 分「我创建的 / 我收藏的」两个 tab；收藏歌曲只列创建的
 - 队列：`match/wait/song/list`、`match/played/song/list`、`match/song/operate`
 - 聊天：`match/msg/history`、`multi/chat/send`、`chatroom/token`
 - 邀请：`mutual/follows/get/v2`、`multi/invite`
