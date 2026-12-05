@@ -26,6 +26,29 @@ pnpm start            # 或 node app.js，默认 http://localhost:3000
 
 例如 `http://localhost:3000/listen_together_multi/?mock=1&theme=light&ui=lyrics`。
 
+## 生命周期 FSM
+
+房间生命周期现在由 `js/fsm.js` + `js/lifecycle.js` 接管，模板和业务模块不改：
+
+```text
+boot → idle → creating / matching / joining / syncing
+     → inRoom → leaving → idle
+     ↘ occupied / error
+```
+
+- `createRoom()` / `startMatch()` / `joinRoom()` / `cancelMatch()` / `exitRoom()` 只负责 `lifecycleSend(...)`；
+- 真正的 HTTP 逻辑放在 `createRoomRequest()` / `startMatchRequest()` / `joinRoomRequest()` / `acceptMatchRequest()` / `exitRoomRequest()`；
+- `isMatching` / `creatingRoom` / `joiningRoom` 由 FSM 转移同步，旧模板不用重写；
+- `?mock=1` 会安装 FSM，并从 `idle` 直接进入 `inRoom`；`?mock=lobby` 保持 `idle`。控制台可看 `window.LT.vm.lifecycle`，页面根节点的 `data-lifecycle-phase` 也会同步当前 phase。
+
+FSM mock 测试：
+
+```sh
+pnpm exec mocha -r intelli-espower-loader -t 60000 test/listentogether-fsm.test.js --exit
+```
+
+覆盖：未选歌守卫、创建 → 进房 → 退出、匹配 → ack → 已占用、分享加入、mock 房间。
+
 ## 功能
 
 **房间**

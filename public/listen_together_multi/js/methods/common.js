@@ -9,6 +9,8 @@
         await this.login(true)
       } catch (e) {
         log('error', 'App', '初始化异常', e)
+      } finally {
+        if (this.lifecycleSend) this.lifecycleSend('BOOTED')
       }
     },
 

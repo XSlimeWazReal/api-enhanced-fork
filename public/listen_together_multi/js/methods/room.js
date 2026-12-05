@@ -132,8 +132,12 @@
       }
     },
 
-    async createRoom() {
-      if (this.creatingRoom) return
+    createRoom() {
+      if (!this.lifecycleSend) return this.createRoomRequest()
+      return this.lifecycleSend('CREATE_ROOM')
+    },
+
+    async createRoomRequest() {
       const songId = this.selectedSongId
       if (!songId) {
         this.toast('请先选择一首匹配用歌', 'warn')
@@ -172,19 +176,31 @@
             : '私房（好友房 / 加歌无冷却）'
           this.message = typeLabel + ' 创建成功'
           this.startPolling()
+          if (this.lifecycleSend)
+            this.lifecycleSend('ROOM_READY', {
+              roomId: this.roomInfo.roomId,
+            })
         } else {
           this.message = '创建失败: ' + (res.data.message || '未知错误')
+          if (this.lifecycleSend)
+            this.lifecycleSend('CREATE_FAILED', { message: this.message })
         }
       } catch (error) {
         this.message =
           '创建接口异常: ' + (error.response?.data?.message || error.message)
+        if (this.lifecycleSend)
+          this.lifecycleSend('CREATE_FAILED', { message: this.message })
       } finally {
         this.creatingRoom = false
       }
     },
 
-    async joinRoom() {
-      if (this.joiningRoom) return
+    joinRoom() {
+      if (!this.lifecycleSend) return this.joinRoomRequest()
+      return this.lifecycleSend('JOIN_SHARE')
+    },
+
+    async joinRoomRequest() {
       const roomId = String(this.joinForm.roomId || '').trim()
       const inviterId = String(this.joinForm.inviterId || '').trim()
       if (!roomId || !inviterId)
@@ -218,12 +234,20 @@
             Number(res.data.data?.nextAddSongDuration) || 0
           this.message = '加入成功'
           this.startPolling()
+          if (this.lifecycleSend)
+            this.lifecycleSend('ROOM_READY', {
+              roomId: this.roomInfo.roomId,
+            })
         } else {
           this.message = '加入失败: ' + (res.data.message || '未知错误')
+          if (this.lifecycleSend)
+            this.lifecycleSend('JOIN_FAILED', { message: this.message })
         }
       } catch (error) {
         this.message =
           '加入接口异常: ' + (error.response?.data?.message || error.message)
+        if (this.lifecycleSend)
+          this.lifecycleSend('JOIN_FAILED', { message: this.message })
       } finally {
         this.joiningRoom = false
       }
@@ -247,7 +271,12 @@
       if (this.stopPreview) this.stopPreview()
     },
 
-    async exitRoom() {
+    exitRoom() {
+      if (!this.lifecycleSend) return this.exitRoomRequest()
+      return this.lifecycleSend('LEAVE')
+    },
+
+    async exitRoomRequest() {
       this.pauseRoomForExit()
       this.disconnectImMembers()
       try {
@@ -266,6 +295,16 @@
         this.message = '退出接口异常，已本地重置'
         this.resetLocalState()
       }
+      if (this.lifecycleSend) this.lifecycleSend('LEFT')
+    },
+
+    async exitExistingRoomRequest() {
+      if (typeof this.forceExitAndReset === 'function') {
+        await this.forceExitAndReset()
+      } else {
+        this.resetLocalState()
+      }
+      if (this.lifecycleSend) this.lifecycleSend('LEFT')
     },
 
     async rematch() {
@@ -285,6 +324,7 @@
       this.message = songName
         ? `正在退出当前房间，准备用《${songName}》重新匹配...`
         : '正在退出当前房间，准备重新匹配...'
+      if (this.lifecycleSend) this.lifecycleSend('PREPARE_REMATCH')
       this.pauseRoomForExit()
       this.disconnectImMembers()
       try {
@@ -313,9 +353,11 @@
         this.toast(this.message, 'error', 4000)
         // 退出失败会留在原房间，把刚断开的 IM 重新连回来
         if (this.roomInfo.roomId) this.autoConnectIm()
+        if (this.lifecycleSend) this.lifecycleSend('ROOM_READY')
         return
       }
       this.resetLocalState()
+      if (this.lifecycleSend) this.lifecycleSend('LEFT')
       this.selectedSong = null
       if (songId) this.inputSongId = String(songId)
       this.message = '正在重新匹配...'
@@ -685,6 +727,14 @@
       return false
     },
 
+    async fetchStatusRequest() {
+      const ok = await this.fetchStatus()
+      if (this.lifecycleSend) {
+        this.lifecycleSend(this.roomInfo.roomId ? 'ROOM_FOUND' : 'NO_ROOM')
+      }
+      return ok
+    },
+
     async applyStatus(data) {
       const multiRoom = data.multiLtRoomSnapshot
       const permission = data.multiRoomPermission
@@ -750,6 +800,8 @@
             },
           })
         } catch (e) {}
+        if (this.lifecycleSend)
+          this.lifecycleSend('ROOM_READY', { roomId: this.roomInfo.roomId })
         this.lastStatusTime = 0
         return
       }
@@ -770,6 +822,8 @@
         this._exitingRoomId = ''
         this.message = '已恢复所在房间'
         if (!this.isPolling) this.startPolling()
+        if (this.lifecycleSend)
+          this.lifecycleSend('ROOM_FOUND', { roomId: this.roomInfo.roomId })
       }
 
       if (!this.roomInfo.roomId) return
@@ -777,7 +831,8 @@
       if (!multiRoom) {
         this.emptyRoomCount++
         if (this.emptyRoomCount >= 3) {
-          this.resetLocalState()
+          if (this.lifecycleSend) this.lifecycleSend('ROOM_CLOSED')
+          else this.resetLocalState()
           this.message = '房间已结束或你已离开'
         }
         return

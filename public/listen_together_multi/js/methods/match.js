@@ -22,8 +22,12 @@
   const imInstances = new Set()
 
   const matchMethods = {
-    async startMatch() {
-      if (this.isMatching) return
+    startMatch() {
+      if (!this.lifecycleSend) return this.startMatchRequest()
+      return this.lifecycleSend('START_MATCH')
+    },
+
+    async startMatchRequest() {
       const songId = this.selectedSongId
       if (!songId) {
         this.toast('请先选择一首匹配用歌', 'warn')
@@ -113,14 +117,20 @@
             }
           }, 35000)
         } else {
-          this.failMatch('匹配失败: ' + (res.data.message || '未知错误'))
+          this.matchFailed('匹配失败: ' + (res.data.message || '未知错误'))
         }
       } catch (error) {
         if (epoch !== this._matchEpoch) return
-        this.failMatch(
+        this.matchFailed(
           '匹配接口异常: ' + (error.response?.data?.message || error.message),
         )
       }
+    },
+
+    matchFailed(message) {
+      if (this.lifecycleSend)
+        return this.lifecycleSend('MATCH_FAILED', { message })
+      return this.failMatch(message)
     },
 
     failMatch(message) {
@@ -162,14 +172,18 @@
         this.matchStartedAt = 0
         this.closeMatchEvents()
         this.message = '已找到房间，正在加入...'
-        await this.acceptMatch(event.roomId)
+        if (this.lifecycleSend) {
+          this.lifecycleSend('MATCH_READY', { roomId: event.roomId })
+        } else {
+          await this.acceptMatchRequest(event.roomId)
+        }
         return
       }
       if (event.type === 'failed') {
         // /match/cancel can emit a MATCH_FAILED for the old pool while
         // we are resetting it; do not let that abort the new match.
         if (Date.now() < (this._matchIgnoreFailedUntil || 0)) return
-        this.failMatch('官方匹配未成功: ' + (event.reason || 'MATCH_FAILED'))
+        this.matchFailed('官方匹配未成功: ' + (event.reason || 'MATCH_FAILED'))
         return
       }
       if (
@@ -177,7 +191,7 @@
         event.type === 'error' ||
         event.type === 'closed'
       ) {
-        this.failMatch(
+        this.matchFailed(
           event.type === 'error'
             ? '匹配通知失败: ' + (event.message || 'unknown')
             : '匹配通知已断开，请重试',
@@ -185,7 +199,7 @@
       }
     },
 
-    async acceptMatch(roomId) {
+    async acceptMatchRequest(roomId) {
       if (this.isExitingRoom(roomId)) {
         log('warn', 'Match', '忽略旧房间的 ack', roomId)
         return
@@ -216,18 +230,31 @@
           this.message = '匹配成功，已进入房间'
           await this.fetchStatus()
           if (!this.isPolling) this.startPolling()
+          if (this.lifecycleSend)
+            this.lifecycleSend('ROOM_READY', {
+              roomId: this.roomInfo.roomId,
+            })
         } else {
           this.stopPolling()
           this.message = '加入房间失败: ' + (res.data.message || '未知错误')
+          if (this.lifecycleSend)
+            this.lifecycleSend('MATCH_FAILED', { message: this.message })
         }
       } catch (error) {
         this.stopPolling()
         this.message =
           '加入房间异常: ' + (error.response?.data?.message || error.message)
+        if (this.lifecycleSend)
+          this.lifecycleSend('MATCH_FAILED', { message: this.message })
       }
     },
 
-    async cancelMatch() {
+    cancelMatch() {
+      if (!this.lifecycleSend) return this.cancelMatchRequest()
+      return this.lifecycleSend('CANCEL')
+    },
+
+    async cancelMatchRequest() {
       // 让所有在途的 requestMatch / SSE 回调失效，避免取消后又被响应拉回匹配中
       this._matchEpoch = (this._matchEpoch || 0) + 1
       this._matchRequested = false

@@ -111,7 +111,15 @@
   })
 
   try {
-    window.LT.vm = app.mount('#app')
+    const vm = app.mount('#app')
+    window.LT.vm = vm
+    if (LT.lifecycle) {
+      LT.lifecycle.install(vm)
+      if (LT.MOCK) {
+        vm.lifecycleSend('BOOTED')
+        if (vm.roomInfo && vm.roomInfo.roomId) vm.lifecycleSend('MOCK_ROOM')
+      }
+    }
   } catch (error) {
     console.error('[listen-together] mount failed', error)
     const host = document.getElementById('app')

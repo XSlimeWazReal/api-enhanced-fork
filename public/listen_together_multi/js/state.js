@@ -56,6 +56,12 @@
     return {
       /* ---------- 账号 / 房间 ---------- */
       message: '正在初始化…',
+      lifecycle: {
+        phase: 'boot',
+        history: [],
+        lastEvent: '',
+        updatedAt: Date.now(),
+      },
       account: { login: false, userId: 0, nickname: '', avatar: '' },
       roomInfo: {
         roomId: null,
