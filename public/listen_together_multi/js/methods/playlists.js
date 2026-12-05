@@ -39,15 +39,20 @@
   const playlistsMethods = {
     /* ---------------- 我的歌单 ---------------- */
 
-    async loadMyPlaylists(force = false) {
+    async loadMyPlaylists(force = false, append = false) {
+      const tab = this.myPlaylistTab === 'collect' ? 'collect' : 'create'
       if (this.mockMode && window.LT.mockPlaylists) {
-        this.myPlaylists = window.LT.mockPlaylists
+        const list = window.LT.mockPlaylists.filter((item) =>
+          tab === 'collect' ? item.subscribed : !item.subscribed,
+        )
+        this.myPlaylists = append ? [...this.myPlaylists, ...list] : list
         this.myPlaylistsLoaded = true
         this.myPlaylistsLoading = false
+        this.myPlaylistsMore = false
         this.myPlaylistsError = ''
         return
       }
-      if (this.myPlaylistsLoaded && !force) return
+      if (!append && this.myPlaylistsLoaded && !force) return
       if (this.myPlaylistsLoading) return
       const uid = Number(this.account.userId) || 0
       if (!uid) {
@@ -58,27 +63,46 @@
       this.myPlaylistsLoading = true
       this.myPlaylistsError = ''
       try {
+        const offset = append ? this.myPlaylistsOffset : 0
         const res = await api({
-          url: '/user/playlist',
+          url:
+            tab === 'collect'
+              ? '/user/playlist/collect'
+              : '/user/playlist/create',
           method: 'get',
           params: {
             uid,
-            limit: 1000,
+            limit: 100,
+            offset,
             cookie: this.getFakeAndroidCookie(),
             mergeCookie: 'body',
           },
         })
         const body = res.data || {}
-        const list = body.playlist || body.data?.playlist || []
+        const data = body.data || {}
+        const list = data.playlist || body.playlist || []
         const mapped = list
-          .map((item) => mapPlaylist(item, uid))
+          .map((item) => {
+            const playlist = mapPlaylist(item, uid)
+            if (playlist) playlist.subscribed = tab === 'collect'
+            return playlist
+          })
           .filter(Boolean)
-        // 我创建的在前面，收藏的在后
-        mapped.sort((a, b) => {
-          if (a.subscribed !== b.subscribed) return a.subscribed ? 1 : -1
-          return a.name.localeCompare(b.name, 'zh-Hans-CN')
+        const seen = new Set(
+          (append ? this.myPlaylists : []).map((item) => item.id),
+        )
+        const incoming = mapped.filter((item) => {
+          if (seen.has(item.id)) return false
+          seen.add(item.id)
+          return true
         })
-        this.myPlaylists = mapped
+        this.myPlaylists = append
+          ? [...this.myPlaylists, ...incoming]
+          : incoming
+        this.myPlaylistsOffset = offset + list.length
+        this.myPlaylistsMore =
+          data.more === true ||
+          (Number(data.count) > 0 && offset + list.length < data.count)
         this.myPlaylistsLoaded = true
       } catch (e) {
         log('error', 'Playlist', '读取歌单失败', e?.message || e)
@@ -88,6 +112,23 @@
       } finally {
         this.myPlaylistsLoading = false
       }
+    },
+
+    setMyPlaylistTab(tab) {
+      const next = tab === 'collect' ? 'collect' : 'create'
+      if (this.myPlaylistTab === next && this.myPlaylistsLoaded) return
+      this.myPlaylistTab = next
+      this.myPlaylists = []
+      this.myPlaylistsLoaded = false
+      this.myPlaylistsMore = false
+      this.myPlaylistsOffset = 0
+      this.myPlaylistsError = ''
+      this.loadMyPlaylists(true).catch(() => {})
+    },
+
+    loadMoreMyPlaylists() {
+      if (!this.myPlaylistsMore || this.myPlaylistsLoading) return
+      this.loadMyPlaylists(true, true).catch(() => {})
     },
 
     /* ---------------- 歌单歌曲 ---------------- */
@@ -185,6 +226,15 @@
       if (distance > 120) return
       if (
         this.pickerTab === 'playlists' &&
+        !this.activePlaylist &&
+        this.myPlaylistsMore &&
+        !this.myPlaylistsLoading
+      ) {
+        this.loadMoreMyPlaylists()
+        return
+      }
+      if (
+        this.pickerTab === 'playlists' &&
         this.activePlaylist &&
         this.activePlaylistMore &&
         !this.activePlaylistLoading
@@ -226,6 +276,53 @@
 
     /* ---------------- 收藏到歌单 ---------------- */
 
+    async loadCollectPlaylists(force = false) {
+      if (this.mockMode && window.LT.mockPlaylists) {
+        this.collectPlaylists = window.LT.mockPlaylists.filter(
+          (item) => !item.subscribed,
+        )
+        this.collectPlaylistsLoaded = true
+        this.collectPlaylistsLoading = false
+        this.collectPlaylistsError = ''
+        return
+      }
+      if (!force && this.collectPlaylistsLoaded) return
+      if (this.collectPlaylistsLoading) return
+      const uid = Number(this.account.userId) || 0
+      if (!uid) {
+        this.collectPlaylistsError = '请先登录后再读取歌单'
+        return
+      }
+      this.collectPlaylistsLoading = true
+      this.collectPlaylistsError = ''
+      try {
+        const res = await api({
+          url: '/user/playlist/create',
+          method: 'get',
+          params: {
+            uid,
+            limit: 100,
+            offset: 0,
+            cookie: this.getFakeAndroidCookie(),
+            mergeCookie: 'body',
+          },
+        })
+        const data = res.data?.data || {}
+        const list = data.playlist || res.data?.playlist || []
+        this.collectPlaylists = list
+          .map((item) => mapPlaylist(item, uid))
+          .filter(Boolean)
+        this.collectPlaylistsLoaded = true
+      } catch (e) {
+        log('error', 'Playlist', '读取收藏目标歌单失败', e?.message || e)
+        this.collectPlaylistsError =
+          '歌单读取失败：' +
+          (e.response?.data?.message || e.message || '未知错误')
+      } finally {
+        this.collectPlaylistsLoading = false
+      }
+    },
+
     openCollectSheet(song) {
       const target = song || {
         id: String(this.playingInfo.songId || ''),
@@ -241,7 +338,7 @@
       this.collectSong = target
       this.collectOpen = true
       this.collectError = ''
-      this.loadMyPlaylists()
+      this.loadCollectPlaylists()
     },
 
     closeCollectSheet() {
@@ -281,6 +378,9 @@
         this.toast(`已收藏到「${playlist.name}」`, 'ok')
         if (playlist.id && playlist.trackCount !== undefined) {
           playlist.trackCount = Number(playlist.trackCount) + 1
+        }
+        for (const item of this.collectPlaylists) {
+          if (String(item.id) === String(playlist.id)) item.trackCount = playlist.trackCount
         }
         return true
       } catch (e) {

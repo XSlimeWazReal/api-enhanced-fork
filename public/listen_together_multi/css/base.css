@@ -1090,6 +1090,21 @@
 }
 
 /* 选歌弹窗：歌单分页 */
+.lt-picker__subtabs {
+  flex: 0 0 auto;
+  padding: 0 2px 6px;
+}
+
+.lt-picker__subtabs .lt-tabs {
+  display: flex;
+  width: 100%;
+}
+
+.lt-picker__subtabs .lt-tab {
+  flex: 1;
+  justify-content: center;
+}
+
 .lt-picker__tabs {
   display: flex;
   width: 100%;

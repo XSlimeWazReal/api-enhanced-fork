@@ -4,7 +4,7 @@
           <div class="lt-modal__head">
             <div>
               <div class="lt-modal__title">收藏到歌单</div>
-              <div class="lt-hint">选择我创建或收藏的歌单</div>
+              <div class="lt-hint">只能收藏到自己创建的歌单</div>
             </div>
             <button class="lt-close" aria-label="关闭" @click="closeCollectSheet">
               <i class="lt-icon fa-solid fa-xmark" aria-hidden="true"></i>
@@ -29,17 +29,17 @@
               {{ collectError }}
             </div>
 
-            <div v-if="myPlaylistsLoading && !myPlaylists.length" class="lt-picker__hint">
+            <div v-if="collectPlaylistsLoading && !collectPlaylists.length" class="lt-picker__hint">
               <i class="lt-icon fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
               正在读取歌单…
             </div>
-            <div v-else-if="myPlaylistsError" class="lt-picker__hint is-error">
-              {{ myPlaylistsError }}
-              <button class="lt-btn lt-btn--sm" @click="loadMyPlaylists(true)">重试</button>
+            <div v-else-if="collectPlaylistsError" class="lt-picker__hint is-error">
+              {{ collectPlaylistsError }}
+              <button class="lt-btn lt-btn--sm" @click="loadCollectPlaylists(true)">重试</button>
             </div>
 
             <button
-              v-for="playlist in myPlaylists"
+              v-for="playlist in collectPlaylists"
               :key="'collect-' + playlist.id"
               class="lt-invite__row"
               :disabled="collectLoading"
@@ -54,8 +54,7 @@
               <span class="lt-invite__text">
                 <span class="lt-invite__name">{{ playlist.name }}</span>
                 <span class="lt-invite__sub">
-                  {{ playlist.trackCount }} 首 ·
-                  {{ playlist.subscribed ? '我收藏的' : '我创建的' }}
+                  {{ playlist.trackCount }} 首 · 我创建的
                 </span>
               </span>
               <i
@@ -66,7 +65,7 @@
             </button>
 
             <div
-              v-if="!myPlaylistsLoading && !myPlaylistsError && !myPlaylists.length"
+              v-if="!collectPlaylistsLoading && !collectPlaylistsError && !collectPlaylists.length"
               class="lt-empty"
             >
               <div class="lt-empty__art">

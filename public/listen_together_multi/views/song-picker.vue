@@ -174,6 +174,25 @@
                   </button>
                 </div>
 
+                <div v-if="!activePlaylist" class="lt-picker__subtabs">
+                  <div class="lt-tabs">
+                    <button
+                      class="lt-tab"
+                      :class="{ 'is-active': myPlaylistTab === 'create' }"
+                      @click="setMyPlaylistTab('create')"
+                    >
+                      我创建的
+                    </button>
+                    <button
+                      class="lt-tab"
+                      :class="{ 'is-active': myPlaylistTab === 'collect' }"
+                      @click="setMyPlaylistTab('collect')"
+                    >
+                      我收藏的
+                    </button>
+                  </div>
+                </div>
+
                 <template v-if="activePlaylist">
                   <div v-if="activePlaylistLoading && !activePlaylistTracks.length" class="lt-picker__hint">
                     <i class="lt-icon fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
@@ -253,10 +272,20 @@
                     <span class="lt-invite__text">
                       <span class="lt-invite__name">{{ playlist.name }}</span>
                       <span class="lt-invite__sub">
-                        {{ playlist.trackCount }} 首 · {{ playlist.subscribed ? '我收藏的' : '我创建的' }}
+                        {{ playlist.trackCount }} 首 · {{ myPlaylistTab === 'collect' ? '收藏' : '创建' }}
                       </span>
                     </span>
                     <i class="lt-icon fa-solid fa-chevron-right" aria-hidden="true"></i>
+                  </button>
+
+                  <button
+                    v-if="!activePlaylist && myPlaylistsMore"
+                    class="lt-btn lt-btn--sm"
+                    style="margin: 8px auto"
+                    :disabled="myPlaylistsLoading"
+                    @click="loadMoreMyPlaylists"
+                  >
+                    {{ myPlaylistsLoading ? '加载中…' : '加载更多歌单' }}
                   </button>
 
                   <div
@@ -267,7 +296,7 @@
                       <i class="lt-icon fa-solid fa-list-ul" aria-hidden="true"></i>
                     </div>
                     <div class="lt-empty__title">还没有歌单</div>
-                    <div>登录后会自动读取创建与收藏的歌单</div>
+                    <div>{{ myPlaylistTab === 'collect' ? '还没有收藏的歌单' : '还没有创建的歌单' }}</div>
                   </div>
                 </template>
               </template>
