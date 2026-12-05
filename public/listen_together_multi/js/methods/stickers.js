@@ -149,6 +149,87 @@
       }
     },
 
+    collectRoomEmojis(value, out = [], seen = new Set()) {
+      if (!value) return out
+      if (Array.isArray(value)) {
+        value.forEach((item) => this.collectRoomEmojis(item, out, seen))
+        return out
+      }
+      if (typeof value !== 'object') return out
+      const name = value.emojiName || value.name || value.type
+      const rawUrl =
+        value.emojiImgUrl ||
+        value.icon ||
+        (/\.(gif|png|jpe?g|webp)(\?|$)/i.test(String(value.video || ''))
+          ? value.video
+          : '')
+      if (name && rawUrl) {
+        const emoji = this.normalizeSticker({
+          emojiId: value.emojiId,
+          emojiGroupId: value.emojiGroupId,
+          emojiName: name,
+          emojiImgUrl: rawUrl,
+          width: value.width,
+          height: value.height,
+          format: value.format,
+        })
+        if (emoji && !seen.has(emoji.emojiImgUrl)) {
+          seen.add(emoji.emojiImgUrl)
+          out.push(emoji)
+        }
+      }
+      for (const key of Object.keys(value)) {
+        if (
+          key === 'emojiImgUrl' ||
+          key === 'icon' ||
+          key === 'video' ||
+          key === 'url'
+        ) {
+          continue
+        }
+        this.collectRoomEmojis(value[key], out, seen)
+      }
+      return out
+    },
+
+    async fetchRoomEmojis(force = false) {
+      if (this.mockMode) return
+      if (!this.account.login || !this.roomInfo.roomId) return
+      if (this.roomEmojisLoading) return
+      if (!force && this.roomEmojisLoaded) return
+      this.roomEmojisLoading = true
+      try {
+        const res = await api({
+          url: '/listentogether/emoticon/get',
+          method: 'get',
+          params: { scenes: '["chat"]' },
+        })
+        const data = res.data?.data || {}
+        const list = this.collectRoomEmojis(
+          data.result !== undefined ? data.result : data,
+        )
+        if (list.length) {
+          this.roomEmojis = list
+          this.roomEmojisLoaded = true
+          if (this.roomInfo.roomId && this.chatHistory?.length) {
+            this.fetchChat().catch(() => {})
+          }
+        }
+      } catch (e) {
+        log('warn', 'Sticker', '房间表情加载失败', e?.message || e)
+      } finally {
+        this.roomEmojisLoading = false
+      }
+    },
+
+    findStickerByName(name) {
+      const key = String(name || '').trim()
+      if (!key) return null
+      return (this.myStickers || []).find(
+        (emoji) => String(emoji.emojiName || '') === key,
+      )
+    },
+
     isStickerSaved(item) {
       const emoji = this.normalizeSticker(item)
       return !!(

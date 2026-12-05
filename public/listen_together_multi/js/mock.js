@@ -200,6 +200,19 @@
       ].map(([time, text]) => ({ time, text })),
     }
 
+    vm.roomEmojis = [
+      {
+        emojiId: '9901',
+        emojiGroupId: '9900',
+        emojiName: '心动',
+        emojiImgUrl:
+          'https://p1.music.126.net/lxA285-v8jSvcJxD1YDjsg==/109951166368227986.gif?mock=heart',
+        width: 300,
+        height: 300,
+        format: 'gif',
+      },
+    ]
+
     vm.chatHistory = [
       {
         id: 'm1',
@@ -240,6 +253,15 @@
         isSystem: false,
         text: '点了首《温柔》，排队啦',
         sendTime: now - 8 * 60 * 1000,
+      },
+      {
+        id: 'm4-heart',
+        sendUid: 9100201,
+        nickname: '柚子汽水',
+        avatarUrl: avatar('柚', 1),
+        isSystem: false,
+        text: '[心动]',
+        sendTime: now - 7 * 60 * 1000,
       },
       {
         id: 'm5',

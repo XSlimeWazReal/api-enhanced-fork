@@ -66,7 +66,7 @@ pnpm exec mocha -r intelli-espower-loader -t 60000 test/listentogether-fsm.test.
 
 **播放**
 
-- 跟随房间心跳与 IM 广播对齐进度，拒绝旧版本状态；暂停只影响本机
+- 跟随房间心跳与 IM 广播对齐进度，拒绝旧版本状态；暂停只影响本机；拖动进度条是 5 秒本地预览，随后自动回到房间进度
 - 五档音质（自定义菜单，避免 Firefox 下原生 select 随进度刷新闪烁），自动降级并显示实际音质；音量滚轮 / 静音 / 百分比，静音与音量都会持久化
 - 一起听点赞（可重复）与个人红心分离；请求下一首
 - **长按红心（桌面端也可右键）收藏到指定歌单**：弹出歌单列表，选择后调用 `playlist/tracks` 入库；普通点击仍是喜欢/取消
@@ -82,7 +82,7 @@ pnpm exec mocha -r intelli-espower-loader -t 60000 test/listentogether-fsm.test.
 
 **聊天**
 
-- 文字、内置一起听表情、网易云自定义表情包、Unicode 表情、颜文字
+- 文字、内置一起听表情、网易云自定义表情包、Unicode 表情、颜文字；房间表情目录（`/listentogether/emoticon/get`）会按名称补齐 `[心动]` 这类表情，消息里的 `[表情名]` 渲染为行内图片
 - 贴纸按 Discord / Ins 的尺寸展示（消息内 140–192px，表情面板 64px 网格）
 - 自定义表情可删除：面板里点 × 再点一次确认，会同步移除本地收藏与网易云自定义表情（`/social/emoji/cancel`）
 - 歌曲卡片直接加歌；收到的图片表情可一键收藏

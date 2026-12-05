@@ -375,6 +375,19 @@
           .split(`@${safe}`)
           .join(`<span class="lt-msg__mention">@${safe}</span>`)
       }
+      const emojiByName = this.emojiByName || {}
+      for (const name of Object.keys(emojiByName)) {
+        const emoji = emojiByName[name]
+        const token = `[${util.escapeHtml(name)}]`
+        if (!html.includes(token) || !emoji?.emojiImgUrl) continue
+        const src = util.escapeHtml(emoji.emojiImgUrl)
+        const alt = util.escapeHtml(name)
+        html = html
+          .split(token)
+          .join(
+            `<img class="lt-emoji-inline" src="${src}" alt="${alt}" loading="lazy">`,
+          )
+      }
       return html.replace(/\n/g, '<br>')
     },
 

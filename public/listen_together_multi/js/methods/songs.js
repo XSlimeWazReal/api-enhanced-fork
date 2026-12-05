@@ -441,6 +441,8 @@
       const audio = document.getElementById('player')
       this._seekPreviewing = true
       this.audioCurrentTime = value
+      clearTimeout(this._seekTimer)
+      this._seekTimer = setTimeout(() => this.syncSeekToRoom(), 5000)
       if (!audio) return
       try {
         audio.currentTime = value
@@ -449,6 +451,8 @@
 
     syncSeekToRoom() {
       this._seekPreviewing = false
+      clearTimeout(this._seekTimer)
+      this._seekTimer = 0
       this.lastHeartbeatTime = Date.now()
       this.message = '正在同步房间进度…'
       this.heartbeat()

@@ -56,11 +56,19 @@
 
     this.$watch(
       'roomInfo.roomId',
-      (roomId) => {
+      (roomId, previousRoomId) => {
+        if (
+          previousRoomId !== undefined &&
+          roomId !== previousRoomId
+        ) {
+          this.roomEmojis = []
+          this.roomEmojisLoaded = false
+        }
         if (roomId) {
           this.pane = 'stage'
           this.chatAtBottom = true
           this.restoreChatDraft()
+          this.fetchRoomEmojis()
           if (this.enrichMembersFromLanding) this.enrichMembersFromLanding()
         } else {
           this.stopPolling()

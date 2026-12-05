@@ -218,6 +218,7 @@
       const seen = new Set()
       for (const item of [
         ...LISTEN_STICKERS,
+        ...this.roomEmojis,
         ...this.cloudStickers,
         ...this.savedStickers,
       ]) {
@@ -227,6 +228,14 @@
         result.push(emoji)
       }
       return result
+    },
+
+    emojiByName() {
+      const map = {}
+      for (const emoji of this.myStickers) {
+        if (emoji.emojiName) map[emoji.emojiName] = emoji
+      }
+      return map
     },
 
     builtinStickers() {

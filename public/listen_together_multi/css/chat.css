@@ -195,6 +195,15 @@
   object-fit: contain;
 }
 
+.lt-msg__bubble .lt-emoji-inline {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  margin: 0 1px;
+  object-fit: contain;
+  vertical-align: -4px;
+}
+
 /* 纯贴纸消息：去掉气泡底，按 Discord / Ins 贴纸的方式直接展示 */
 .lt-msg__bubble.is-sticker {
   background: transparent;

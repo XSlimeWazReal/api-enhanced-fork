@@ -263,6 +263,8 @@
       this.audioPlaying = false
       this.audioSwitching = false
       this._seekPreviewing = false
+      clearTimeout(this._seekTimer)
+      this._seekTimer = 0
       this.playingInfo.status = 'PAUSE'
       if (audio) {
         audio.onloadedmetadata = null
@@ -926,6 +928,8 @@
       }
 
       this._seekPreviewing = false
+      clearTimeout(this._seekTimer)
+      this._seekTimer = 0
       this.playingInfo.songId = Number(ps.songId)
       this.playingInfo.bizId = ps.songBizId
       this.playingInfo.songRcmdUid = Number(ps.songRcmdUid || 0)

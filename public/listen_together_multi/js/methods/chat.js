@@ -245,7 +245,21 @@
     mapChatRecord(item, index) {
       const body = item.imChatRoomMsgBody || {}
       const rich = body.msgRichText
-      let emoji = item.emoji || item.clientExt?.emoji || null
+      let serverExt = item.serverExt || {}
+      if (typeof serverExt === 'string') {
+        try {
+          serverExt = JSON.parse(serverExt)
+        } catch (e) {
+          serverExt = {}
+        }
+      }
+      const text = body.mainStateText || body.text || ''
+      let emoji =
+        item.emoji ||
+        item.clientExt?.emoji ||
+        serverExt.emoji ||
+        body.emoji ||
+        null
       if (typeof emoji === 'string') {
         try {
           emoji = JSON.parse(emoji)
@@ -253,7 +267,14 @@
           emoji = null
         }
       }
-      const serverExt = item.serverExt || {}
+      if (emoji && !emoji.emojiImgUrl && emoji.emojiName) {
+        const found = this.findStickerByName(emoji.emojiName)
+        if (found) emoji = { ...emoji, ...found }
+      }
+      if (!emoji) {
+        const token = String(text).match(/^\[([^\]]+)\]$/)
+        if (token) emoji = this.findStickerByName(token[1])
+      }
       // 互动 / 系统消息没有 msgId，服务端还会下发 serverSeq，用它才能让
       // IM 推送与历史回填生成同一个 id
       const stableId = String(
@@ -269,7 +290,7 @@
       const isInteraction = Number(item.msgType) === 1
       const isSystem = !sendUid || isInteraction
 
-      const isEmoji = item.msgType === 0 && emoji
+      const isEmoji = (item.msgType === 0 || item.msgType === undefined) && emoji
       const emojiUrl = isEmoji ? emoji.emojiAnimUrl || emoji.emojiImgUrl : ''
 
       let suggestSongId = null
@@ -298,7 +319,7 @@
         isSystem,
         emojiUrl,
         emoji: isEmoji ? emoji : null,
-        text: body.mainStateText || body.text || '',
+        text,
         cover: resource?.coverUrl || '',
         songName: resource?.title || '',
         artistName: Array.isArray(resource?.artistName)
