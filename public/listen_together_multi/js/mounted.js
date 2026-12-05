@@ -68,8 +68,8 @@
           this.pane = 'stage'
           this.chatAtBottom = true
           this.restoreChatDraft()
+          this.fetchEmojiCatalog().catch(() => {})
           this.fetchRoomEmojis()
-          if (this.enrichMembersFromLanding) this.enrichMembersFromLanding()
         } else {
           this.stopPolling()
           if (this.stopPreview) this.stopPreview()

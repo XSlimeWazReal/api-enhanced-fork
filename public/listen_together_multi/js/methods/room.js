@@ -433,14 +433,11 @@
           specialOperate: false,
         },
       }
-      this._imPendingMembers = []
-      this._httpMembers = []
       this._userListMembers = []
       this._userListRoomId = ''
+      this._userListFetchedAt = 0
       this._userListLoading = false
       this._userListRefreshPending = false
-      this._landingMembers = []
-      this._landingMembersTried = false
       this.playingInfo = {
         songId: 0,
         bizId: 0,
@@ -636,8 +633,11 @@
 
     maybeFetchRoomUserList() {
       const roomId = String(this.roomInfo.roomId || '')
-      if (!roomId || this._userListRoomId === roomId) return
-      if (this._userListLoading) return
+      if (!roomId || this._userListLoading) return
+      const sameRoom = this._userListRoomId === roomId
+      const fresh =
+        sameRoom && Date.now() - (this._userListFetchedAt || 0) < 5000
+      if (fresh) return
       this.fetchRoomUserList(roomId)
     },
 
@@ -682,11 +682,7 @@
         const total = Number(res.data.data.totalUserNum)
         if (total > 0) this.roomInfo.onlineNums = total
         this._userListRoomId = targetRoom
-        // 30005 在请求期间又更新了：保留临时名单，等下一轮 HTTP 回来再替换
-        if (!this._userListRefreshPending) {
-          this._imPendingMembers = []
-          this._httpMembers = []
-        }
+        this._userListFetchedAt = Date.now()
         this.recomputeRoomUsers()
       } catch (e) {
         log('warn', 'Room', '完整成员列表加载失败', e?.message || e)
@@ -858,16 +854,11 @@
 
       const agg = multiRoom.multiLtRoomUserAgg || {}
       if (Array.isArray(agg.onlineUserInfos)) {
-        this._httpMembers = agg.onlineUserInfos.map((user) => ({
-          uid: window.LT.util.uidOf(user),
-          nickname: user.nickname || '听友',
-          avatar: user.avatar || user.avatarUrl || '',
-        }))
+        // status 只补 onlineNums，不写成员缓存；成员统一等 /room/user/list。
         const total = Number(agg.onlineNums)
         if (!this.roomInfo.onlineNums && total > 0) {
           this.roomInfo.onlineNums = total
         }
-        this.recomputeRoomUsers()
       }
       this.maybeFetchRoomUserList()
       this.roomInfo.hintText = agg.text || ''

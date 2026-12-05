@@ -57,8 +57,8 @@ pnpm exec mocha -r intelli-espower-loader -t 60000 test/listentogether-fsm.test.
 - 「匹配用歌」必须先选择：未选歌时创建与匹配按钮均不可用
 - 分享链接 / 房间号加入，自动解析 `163cn.tv` 与官方 `multishare` 链接；带 `?roomId=&inviterUid=` 打开时先显示邀请预览再确认加入
 - 检测到账号仍在房间中时，首页显示「继续加入 / 忽略」，不再直接吞掉用户进入房间
-- 在线成员列表：**以 IM 快照为主、HTTP 快照只做补充**，按 uid 合并去重；成员区不再提供误导性的「刷新」
-- 在线人数以服务端 `onlineNums` 为准：IM 30005、HTTP 状态、邀请页三路拿到的都是**部分名单**（实测 20 人在线时 30005 每次都只给同样的 6 条，不是分批；邀请页甚至更少）。反编译官方 9.6.05 确认：它同样只有这份列表，UI 只展示最多 5 个头像并把最后一个替换成「+onlineNums」；全仓 `listen/together/*` 路径里没有成员列表接口。界面因此显示「已获取 6 / 20」并说明剩余人数未公开
+- 在线成员列表：**只认 `/listentogether/multi/match/room/user/list`**；IM 30005、status、landing 只触发刷新或补 `onlineNums`，不再缓存部分名单；成员区不再提供误导性的「刷新」
+- 在线人数以服务端 `onlineNums` 为准；IM 30005、status、邀请页拿到的都是**部分名单**（实测 20 人在线时 30005 每次都只给同样的 6 条，不是分批；邀请页甚至更少）。这些部分名单现在只用来触发 `/room/user/list`，不再进入成员列表
 - 三路名单按 uid 合并：IM 优先，HTTP 与邀请页只补充新成员；邀请页在进房后补拉一次
 - 房间类型（公开匹配房 / 关注一起听 / 私密 / 公开好友房 / 特殊房）、权限、加歌冷却倒计时（以服务端 `data.nextAddSongDuration` 为准，心跳/状态持续覆盖）
 - 待播队列（全量分页拉取）、UP 顶歌、删除自己的推荐、已播历史分页
@@ -82,7 +82,7 @@ pnpm exec mocha -r intelli-espower-loader -t 60000 test/listentogether-fsm.test.
 
 **聊天**
 
-- 文字、内置一起听表情、网易云自定义表情包、Unicode 表情、颜文字；房间表情目录（`/listentogether/emoticon/get`）会按名称补齐 `[心动]` 这类表情，服务端只给 `picId` 时用官方 XOR + MD5/Base64 规则换成 CDN 地址，消息里的 `[表情名]` 渲染为行内图片
+- 文字、一起听表情、网易云自定义表情包、Unicode 表情、颜文字；一起听表情组现在从 `/social/emoji/groups` 的 `groupId=3001/一起听` + `/social/emoji/groups/detail/page` 动态读取，写死数组只作离线兜底；评论/VIP 表情走 `/comment/expression/list` 与 `/social/emoji/bff/home/all`，服务端只给 `picId` 时用官方 XOR + MD5/Base64 规则换成 CDN 地址，消息里的 `[表情名]` 渲染为行内图片
 - 贴纸按 Discord / Ins 的尺寸展示（消息内 140–192px，表情面板 64px 网格）
 - 自定义表情可删除：面板里点 × 再点一次确认，会同步移除本地收藏与网易云自定义表情（`/social/emoji/cancel`）
 - 歌曲卡片直接加歌；收到的图片表情可一键收藏

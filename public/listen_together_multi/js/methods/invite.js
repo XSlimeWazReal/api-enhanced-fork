@@ -404,52 +404,6 @@
       }
     },
 
-    /** 邀请页也能拿到一小部分成员，进房后补一次，作为 IM / HTTP 之外的兜底 */
-    async enrichMembersFromLanding() {
-      if (this.mockMode) return
-      if (!this.roomInfo.roomId || this._landingMembersTried) return
-      this._landingMembersTried = true
-      try {
-        const res = await api({
-          url: '/listentogether/multi/landing/info',
-          method: 'post',
-          data: {
-            roomId: this.roomInfo.roomId,
-            inviterUid: this.roomInfo.creatorId || 0,
-            cookie: this.getFakeAndroidCookie(),
-          },
-        })
-        const data = res.data?.data || {}
-        const list = []
-        const push = (user) => {
-          if (!user) return
-          const uid = util.uidOf(user)
-          if (!uid) return
-          if (list.some((item) => String(item.uid) === String(uid))) return
-          list.push(user)
-        }
-        push(data.inviter)
-        if (Array.isArray(data.others)) data.others.forEach(push)
-        const total = Number(data.onlineNums || data.userCount || 0)
-        if (total > 0) {
-          this.roomInfo.onlineNums = Math.max(
-            Number(this.roomInfo.onlineNums) || 0,
-            total,
-          )
-        }
-        if (list.length) {
-          this._landingMembers = list.map((user) => ({
-            uid: util.uidOf(user),
-            nickname: util.fixMojibake(user.nickname || '听友'),
-            avatar: user.avatar || user.avatarUrl || '',
-          }))
-          this.recomputeRoomUsers()
-        }
-      } catch (e) {
-        /* 邀请页失败不影响主流程 */
-      }
-    },
-
     async sendStartMsg() {
       if (!this.roomInfo.roomId) return
       try {

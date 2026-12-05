@@ -217,7 +217,8 @@
       const result = []
       const seen = new Set()
       for (const item of [
-        ...LISTEN_STICKERS,
+        ...(this.listenStickers.length ? this.listenStickers : LISTEN_STICKERS),
+        ...this.vipStickers,
         ...this.roomEmojis,
         ...this.cloudStickers,
         ...this.savedStickers,
@@ -239,7 +240,7 @@
     },
 
     builtinStickers() {
-      return LISTEN_STICKERS
+      return this.listenStickers.length ? this.listenStickers : LISTEN_STICKERS
     },
 
     mentionCandidates() {

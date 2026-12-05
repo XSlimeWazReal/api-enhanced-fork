@@ -50,14 +50,6 @@
     <div>房间状态还没有返回成员列表</div>
   </div>
 
-  <div
-    v-if="memberCount > roomInfo.roomUsers.length"
-    class="lt-members__truncated"
-  >
-    服务端只下发部分成员（官方客户端也只是「前几个头像 + 人数」），房间内另有
-    {{ memberCount - roomInfo.roomUsers.length }} 人未公开
-  </div>
-
   <div class="lt-members__foot">
     <button
       class="lt-btn lt-btn--soft lt-btn--block"

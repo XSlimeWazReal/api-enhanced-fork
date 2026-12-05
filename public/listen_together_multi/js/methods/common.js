@@ -7,6 +7,8 @@
     async init() {
       try {
         await this.login(true)
+        this.fetchEmojiCatalog().catch(() => {})
+        this.ensureCloudStickers().catch(() => {})
       } catch (e) {
         log('error', 'App', '初始化异常', e)
       } finally {
@@ -119,28 +121,19 @@
 
     /**
      * 成员目录只有一个正式来源：HTTP /room/user/list。
-     * 30005 只负责触发 HTTP 刷新；HTTP 回来前用本批 30005 名单临时占位，
-     * 不再把 IM/status 成员累积进长期缓存。
+     * 30005、status、landing 只触发刷新或补充 onlineNums，不再缓存名单。
      */
     recomputeRoomUsers() {
+      // 成员目录只有一个来源：当前房间的 /room/user/list。
+      // 30005、status、landing 都只用来触发刷新或补充 onlineNums，
+      // 不再把它们的部分名单累积成成员缓存。
       const merged = new Map()
-      const pending = this._imPendingMembers || []
       const roomId = String(this.roomInfo.roomId || '')
-      const hasFreshUserList =
-        roomId !== '' && String(this._userListRoomId || '') === roomId
-      const source = pending.length
-        ? pending
-        : hasFreshUserList
-          ? this._userListMembers || []
-          : this._httpMembers || []
-      for (const user of source) {
-        const uid = util.uidOf(user)
-        if (uid !== '') merged.set(String(uid), user)
-      }
-      for (const user of this._landingMembers || []) {
-        const uid = util.uidOf(user)
-        if (uid === '') continue
-        if (!merged.has(String(uid))) merged.set(String(uid), user)
+      if (roomId && String(this._userListRoomId || '') === roomId) {
+        for (const user of this._userListMembers || []) {
+          const uid = util.uidOf(user)
+          if (uid !== '') merged.set(String(uid), user)
+        }
       }
       this.roomInfo.roomUsers = [...merged.values()]
     },

@@ -49,14 +49,34 @@
             params: { resourceType: 3 },
           })
           const groups = (groupRes.data?.data?.emojiGroups || [])
-            .filter((group) => group && group.edit === true)
+            .filter(Boolean)
             .map((group) => ({
               id: String(group.id),
-              name: group.name || '自定义表情',
+              name: group.name || '表情',
+              edit: group.edit === true,
+              groupType: Number(group.groupType) || 0,
             }))
           this.cloudGroups = groups
-          if (!groups.some((group) => group.id === this.cloudGroupId))
-            this.cloudGroupId = groups[0]?.id || ''
+          // 一起听表情组是 groupId=3001 / name=一起听；它不是 edit=true
+          // 的自定义表情组，不能再用写死数组当唯一来源。
+          const listenGroup = groups.find(
+            (group) => group.id === '3001' || group.name === '一起听',
+          )
+          this.listenGroupId = listenGroup ? listenGroup.id : ''
+          const editable = groups.filter((group) => group.edit)
+          if (!editable.some((group) => group.id === this.cloudGroupId))
+            this.cloudGroupId = editable[0]?.id || ''
+          if (this.listenGroupId) {
+            try {
+              const listenList = await this.fetchStickerGroup(
+                this.listenGroupId,
+                100,
+              )
+              if (listenList.length) this.listenStickers = listenList
+            } catch (e) {
+              log('warn', 'Sticker', '一起听表情组加载失败', e?.message || e)
+            }
+          }
         }
         if (!this.cloudGroupId) {
           this.cloudStickers = []
@@ -104,6 +124,53 @@
       }
     },
 
+    async fetchEmojiCatalog(force = false) {
+      if (this.mockMode || !this.account.login) return
+      if (this._emojiCatalogLoading) return
+      if (!force && this._emojiCatalogLoaded) return
+      this._emojiCatalogLoading = true
+      const updateTime =
+        safeStorage.get('comment_expression_update_time') || '0'
+      try {
+        const results = await Promise.allSettled([
+          api({
+            url: '/social/emoji/bff/home/all',
+            method: 'get',
+          }),
+          api({
+            url: '/comment/expression/list',
+            method: 'get',
+            params: { updateTime },
+          }),
+        ])
+        const vipRes =
+          results[0].status === 'fulfilled' ? results[0].value : null
+        const exprRes =
+          results[1].status === 'fulfilled' ? results[1].value : null
+        const emojis = vipRes?.data?.data?.emojis
+        if (Array.isArray(emojis)) {
+          this.vipStickers = emojis
+            .map((item) => this.normalizeSticker(item))
+            .filter(Boolean)
+        }
+        const expressions = exprRes?.data?.data?.expressions
+        if (Array.isArray(expressions)) this.commentExpressions = expressions
+        const nextUpdateTime = exprRes?.data?.data?.updateTime
+        if (nextUpdateTime) {
+          safeStorage.set(
+            'comment_expression_update_time',
+            String(nextUpdateTime),
+          )
+        }
+        if (Array.isArray(emojis) || Array.isArray(expressions))
+          this._emojiCatalogLoaded = true
+      } catch (e) {
+        log('warn', 'Sticker', '评论/VIP 表情加载失败', e?.message || e)
+      } finally {
+        this._emojiCatalogLoading = false
+      }
+    },
+
     async openMyStickers() {
       this.emojiTab = 'pack'
       await this.ensureCloudStickers()
@@ -132,6 +199,27 @@
       if (!el || !this.cloudMore || this.cloudLoading) return
       if (el.scrollTop + el.clientHeight >= el.scrollHeight - 48)
         this.loadMoreCloud()
+    },
+
+    async fetchStickerGroup(groupId, size = 100) {
+      const res = await api({
+        url: '/social/emoji/groups/detail/page',
+        method: 'get',
+        params: {
+          emojiGroupId: String(groupId),
+          cursor: '',
+          size,
+        },
+      })
+      const raw = res.data?.data?.emojis || []
+      return raw
+        .map((item) =>
+          this.normalizeSticker({
+            ...item,
+            emojiGroupId: item.emojiGroupId ?? groupId,
+          }),
+        )
+        .filter(Boolean)
     },
 
     normalizeSticker(item) {

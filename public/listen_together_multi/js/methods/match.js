@@ -496,29 +496,13 @@
     applyImMembers(content) {
       if (!content) return
       const users = content.onlineUserInfos || content.users
-      if (!Array.isArray(users)) return
       const total = Number(content.onlineNums) || 0
       if (total > 0) this.roomInfo.onlineNums = total
-
-      // 30005 不维护长期成员缓存：只作为临时占位。真正的成员目录由
-      // /room/user/list 返回；HTTP 回来前先用本批 30005 名单顶上。
-      const map = new Map()
-      for (const user of users) {
-        const uid = util.uidOf(user)
-        if (uid === '') continue
-        map.set(String(uid), {
-          uid: String(uid),
-          nickname: util.fixMojibake(user.nickname || '听友'),
-          avatar: user.avatar || user.avatarUrl || '',
-        })
-      }
-      const mapped = [...map.values()]
-      this._imPendingMembers = mapped
-      this.recomputeRoomUsers()
+      // 30005 不维护成员缓存；它只负责触发完整的 /room/user/list。
       this.fetchRoomUserList(this.roomInfo.roomId, true).catch(() => {})
-      const got = mapped.length
+      const got = Array.isArray(users) ? users.length : 0
       this.imStatus = total
-        ? `IM 实时成员 ${got}/${total}（30005 名单可能分批下发）`
+        ? `IM 实时成员 ${got}/${total}（30005 只触发完整成员刷新）`
         : `IM 实时成员 ${got} 人（30005）`
     },
 
@@ -620,7 +604,6 @@
       this.imConnected = false
       this.imConnecting = false
       this.imStatus = '已断开'
-      this._imPendingMembers = []
       this._imChatRoomId = ''
       clearTimeout(this._imConnectTimer)
       clearTimeout(this._imRetryTimer)
@@ -764,7 +747,6 @@
             if (window.LT.chatroom === chatroom) window.LT.chatroom = null
             this._imChatroom = null
             this._imChatRoomId = ''
-            this._imPendingMembers = []
             this.recomputeRoomUsers()
             this.imStatus = 'IM 断开: ' + ((err && err.message) || 'unknown')
           },
