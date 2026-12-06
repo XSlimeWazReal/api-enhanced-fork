@@ -312,6 +312,7 @@
         this.collectPlaylists = list
           .map((item) => mapPlaylist(item, uid))
           .filter(Boolean)
+          .filter((item) => !item.subscribed)
         this.collectPlaylistsLoaded = true
       } catch (e) {
         log('error', 'Playlist', '读取收藏目标歌单失败', e?.message || e)

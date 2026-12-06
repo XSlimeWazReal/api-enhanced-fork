@@ -1252,21 +1252,23 @@
       if (!stillNeed.length) return
 
       try {
-        const res = await api({
-          url: `/user/detail?uids=${stillNeed.join(',')}`,
-          method: 'get',
-          timeout: REQ_TIMEOUT,
-          cacheable: true,
-        })
-        if (res.data.code === 200) {
-          const list =
-            res.data.profiles ||
-            res.data.userProfiles ||
-            (Array.isArray(res.data.data) ? res.data.data : [])
-          for (const p of list) {
-            if (p && p.userId && p.nickname) {
-              this.userNameCache[String(p.userId)] = p.nickname
-            }
+        const results = await Promise.all(
+          stillNeed.map((uid) =>
+            api({
+              url: `/user/detail?uid=${uid}`,
+              method: 'get',
+              timeout: REQ_TIMEOUT,
+              cacheable: true,
+            }),
+          ),
+        )
+        for (const res of results) {
+          const p =
+            res.data?.profile ||
+            res.data?.profiles?.[0] ||
+            (Array.isArray(res.data?.data) ? res.data.data[0] : null)
+          if (p && p.userId && p.nickname) {
+            this.userNameCache[String(p.userId)] = p.nickname
           }
         }
       } catch (e) {
@@ -1344,9 +1346,14 @@
     async setLike(songId, like) {
       const sid = Number(songId)
       if (!sid) return false
+      const uid = Number(this.account.userId) || 0
+      if (!uid) {
+        this.message = '请先登录后再喜欢歌曲'
+        return false
+      }
       try {
         const res = await axios({
-          url: `/like/v1?id=${sid}&like=${like}`,
+          url: `/song/like?id=${sid}&uid=${uid}&like=${like}`,
           method: 'get',
           timeout: REQ_TIMEOUT,
           withCredentials: true,
