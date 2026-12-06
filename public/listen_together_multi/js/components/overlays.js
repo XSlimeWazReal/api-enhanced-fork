@@ -58,9 +58,7 @@
     'lt-social': {
       template: '#tpl-social',
       async mounted() {
-        const { defineSocialComponents, fetchPendants } = await import(
-          '/social/social-render.js'
-        )
+        const { defineSocialComponents, fetchPendants } = window.SocialUI
         defineSocialComponents()
         await this.$nextTick()
         const emoji = {

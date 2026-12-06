@@ -108,16 +108,15 @@
   app.config.compilerOptions.isCustomElement = (tag) =>
     String(tag).startsWith('social-')
   let socialEmojiMaps = null
-  import('/social/social-render.js')
-    .then((mod) => {
-      mod.defineSocialComponents()
-      socialEmojiMaps = {
-        emoji: mod.EMOJI_TEXT_EMOJI,
-        doudou: mod.DOUDUO_TEXT_EMOJI,
-      }
-      if (window.LT.vm) window.LT.vm.socialEmojiMaps = socialEmojiMaps
-    })
-    .catch((error) => console.warn('[social] components unavailable', error))
+  if (window.SocialUI) {
+    window.SocialUI.defineSocialComponents()
+    socialEmojiMaps = {
+      emoji: window.SocialUI.EMOJI_TEXT_EMOJI,
+      doudou: window.SocialUI.DOUDUO_TEXT_EMOJI,
+    }
+  } else {
+    console.warn('[social] social-browser.js unavailable')
+  }
 
   Object.entries(components || {}).forEach(([name, definition]) => {
     app.component(name, Object.assign({}, shared, definition))

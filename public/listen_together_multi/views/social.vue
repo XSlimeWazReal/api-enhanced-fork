@@ -21,7 +21,7 @@
           <span class="lt-hint">单条表情预览</span>
         </div>
         <p class="lt-hint" style="margin-top: 12px">
-          组件来自 <code>/social/social-render.js</code>，使用原生 ES Module +
+          组件来自 <code>/social/social-browser.js</code>，使用原生 Web Component +
           Web Component，不经过 Vue 打包。
         </p>
         <a class="lt-btn lt-btn--sm" href="/social_demo/" target="_blank" rel="noopener">
