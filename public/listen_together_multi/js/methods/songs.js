@@ -628,19 +628,26 @@
       else if (wasActive && abs < 120) this._followActive = false
 
       if (this._followActive) {
-        const target = Math.max(0.5, Math.min(2, 1 - drift / 1500))
-        const current = Number(audio.playbackRate) || 1
-        // 每次最多变化 0.03x；移动端 timeupdate/ratechange 的调度不规律，
-        // 只做低通仍可能一次跨很大，这里用硬性斜率限制。
-        const step = Math.max(-0.03, Math.min(0.03, target - current))
-        let rate = Math.round((current + step) * 100) / 100
-        if (Math.abs(rate - 1) < 0.02) rate = 1
-        if (Math.abs(rate - current) < 0.005) rate = current
-        audio.playbackRate = rate
-        this.audioRate = rate
+        const now = Date.now()
+        // 移动端 timeupdate/play/pause 可能在同一轮事件里连续触发，
+        // 只按“每次事件最多 0.03x”仍会瞬间累积；再限一次时间窗。
+        if (!this._lastRateApplyAt || now - this._lastRateApplyAt >= 120) {
+          const target = Math.max(0.5, Math.min(2, 1 - drift / 1500))
+          const current = Number(audio.playbackRate) || 1
+          const step = Math.max(-0.03, Math.min(0.03, target - current))
+          let rate = Math.round((current + step) * 100) / 100
+          if (Math.abs(rate - 1) < 0.02) rate = 1
+          if (Math.abs(rate - current) < 0.005) rate = current
+          audio.playbackRate = rate
+          this.audioRate = rate
+          this._lastRateApplyAt = now
+        } else {
+          this.audioRate = Number(audio.playbackRate) || 1
+        }
       } else {
         if (audio.playbackRate !== 1) audio.playbackRate = 1
         this.audioRate = 1
+        this._lastRateApplyAt = 0
       }
     },
 

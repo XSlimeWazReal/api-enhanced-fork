@@ -504,6 +504,7 @@
       this._followActive = false
       this._lastHardSeekSongId = ''
       this._lastHardSeekAt = 0
+      this._lastRateApplyAt = 0
       this._preEndHeartbeatSongId = 0
       this._optimisticSwitch = null
       this._pendingSeek = null
