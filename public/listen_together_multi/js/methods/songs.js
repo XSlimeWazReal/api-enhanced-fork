@@ -573,6 +573,18 @@
       this.audioServerProgress = serverMs
       this.recordAudioDrift(localMs - serverMs)
 
+      // 硬 seek 后浏览器（尤其移动端）可能还会补发旧 timeupdate，
+      // 给一个短暂 settle 窗口，避免同一轮反复 seek。
+      if (
+        this._hardSeekSettleUntil &&
+        Date.now() < this._hardSeekSettleUntil
+      ) {
+        this._followActive = false
+        this.audioRate = 1
+        if (audio.playbackRate !== 1) audio.playbackRate = 1
+        return
+      }
+
       if (
         !this.audioFollow ||
         audio.paused ||
@@ -598,8 +610,28 @@
           if (audio.playbackRate !== 1) audio.playbackRate = 1
           return
         }
+        const history = (this._hardSeekHistory || []).filter(
+          (at) => now - at < 10000,
+        )
+        history.push(now)
+        this._hardSeekHistory = history
+        if (history.length > 3) {
+          this.audioFollow = false
+          safeStorage.set('lt_audio_follow', '0')
+          this._followActive = false
+          this.audioRate = 1
+          if (audio.playbackRate !== 1) audio.playbackRate = 1
+          this.message = '进度异常，已关闭自动跟随'
+          log(
+            'warn',
+            'Audio',
+            '短时间内硬 seek 过多，已关闭自动跟随，请检查服务端进度',
+          )
+          return
+        }
         this._lastHardSeekSongId = songKey
         this._lastHardSeekAt = now
+        this._hardSeekSettleUntil = now + 1500
         this._pendingSeek = null
         this._driftSamples = []
         try {
