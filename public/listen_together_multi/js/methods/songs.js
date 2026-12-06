@@ -528,14 +528,19 @@
         this.message = '当前没有可对齐的播放音频'
         return
       }
-      let serverMs = this.serverProgressNow()
-      if (!Number.isFinite(serverMs) || serverMs <= 0) {
-        // 还没有心跳样本时先补一次，避免把对齐目标算成 0。
-        await this.heartbeat().catch(() => {})
-        serverMs = this.serverProgressNow()
-      }
+      const before = Number(this.audioCurrentTime) || 0
+      log(
+        'info',
+        'Audio',
+        '手动对齐: 请求最新心跳，当前 ' + before.toFixed(1) + 's',
+      )
+      this.message = '正在获取房间进度…'
+      // 对齐必须用最新心跳，不能拿最多 4s 前的样本外推，否则会差 2–5s。
+      await this.heartbeat().catch(() => {})
+      const serverMs = this.serverProgressNow()
       if (!Number.isFinite(serverMs) || serverMs <= 0) {
         this.message = '还没有可用的房间进度'
+        log('warn', 'Audio', '手动对齐失败: 没有可用的服务端进度')
         return
       }
       const songId = Number(this.playingInfo.songId) || 0
@@ -561,12 +566,26 @@
           this._pendingAlign = null
           if (audio.paused && !this.localPaused) audio.play().catch(() => {})
           this.message = '已对齐到房间进度'
+          log(
+            'info',
+            'Audio',
+            '手动对齐完成: ' +
+              before.toFixed(1) +
+              's → ' +
+              value.toFixed(1) +
+              's',
+          )
           return
         } catch (e) {}
       }
       this._pendingAlign = { songId, value }
       this.audioCurrentTime = value
       this.message = '等待音源加载后对齐'
+      log(
+        'info',
+        'Audio',
+        '手动对齐等待音源: 目标 ' + value.toFixed(1) + 's',
+      )
     },
 
     toggleAudioFollow() {
