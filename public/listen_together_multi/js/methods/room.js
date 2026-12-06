@@ -507,6 +507,7 @@
       this._hardSeekSettleUntil = 0
       this._hardSeekHistory = []
       this._lastRateApplyAt = 0
+      this._lastFollowAt = 0
       this._preEndHeartbeatSongId = 0
       this._optimisticSwitch = null
       this._pendingSeek = null

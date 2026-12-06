@@ -544,6 +544,11 @@
     },
 
     updateAudioFollow() {
+      const now = Date.now()
+      // 和 FSM demo 一样，纠偏统一按 500ms 节流；移动端
+      // timeupdate/play/pause/volumechange 可能连续爆发，不能每个事件都纠偏。
+      if (now - (this._lastFollowAt || 0) < 500) return
+      this._lastFollowAt = now
       const audio = document.getElementById('player')
       if (!audio || !audio.src || !this.roomInfo.roomId) {
         this.audioDrift = 0
