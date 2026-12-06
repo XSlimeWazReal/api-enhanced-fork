@@ -70,6 +70,7 @@
     <lt-invite-sheet v-if="inviteOpen"></lt-invite-sheet>
     <lt-collect-sheet v-if="collectOpen"></lt-collect-sheet>
     <lt-settings v-if="settingsOpen"></lt-settings>
+    <lt-social v-if="socialOpen"></lt-social>
     <lt-debug v-if="debugOpen"></lt-debug>
     <lt-landing v-if="landingInfo"></lt-landing>
     <lt-toasts></lt-toasts>

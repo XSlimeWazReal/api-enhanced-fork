@@ -105,6 +105,8 @@
   const app = Vue.createApp(
     Object.assign({ template: '#tpl-app', mounted }, shared),
   )
+  app.config.compilerOptions.isCustomElement = (tag) =>
+    String(tag).startsWith('social-')
 
   Object.entries(components || {}).forEach(([name, definition]) => {
     app.component(name, Object.assign({}, shared, definition))

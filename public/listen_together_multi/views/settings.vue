@@ -71,6 +71,12 @@
                   ></i
                   >导出诊断 JSON
                 </button>
+                <button
+                  class="lt-btn lt-btn--sm"
+                  @click="settingsOpen = false; socialOpen = true"
+                >
+                  社交组件预览
+                </button>
               </div>
             </div>
 

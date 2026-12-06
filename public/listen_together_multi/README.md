@@ -87,6 +87,14 @@ pnpm exec mocha -r intelli-espower-loader -t 60000 test/listentogether-fsm.test.
 - 沉浸模式：桌面隐藏三栏放大封面与歌词；移动端隐藏底部标签栏、保留顶栏用于退出，切到聊天会自动退出沉浸
 - 歌词跟随当前句：初次定位与会因布局变化重定位时用即时滚动，桌面展开歌词时把空间让给歌词
 - Media Session：系统媒体键 / 控制中心可播放、暂停、切歌
+
+**社交组件**
+
+- 设置里增加「社交组件预览」，动态加载 `/social/social-render.js`；
+- `<social-comment>` / `<social-sticker>` 使用原生 ES Module + Web Component，不经过 Vue 打包；
+- 评论头像支持批量查询 `/pendant/app/user/batch/get` 并叠加头像框；无框用户保持原样；
+- 没有图片资源的旧内置表情（如 `[爱心]`）回退为 Unicode；头像框可切换 PC / Android / iOS 图；
+- 完整评论、表情预览和 `@` 用户搜索在独立页面 `/social_demo/`。
 - 封面驱动的房间氛围光，深浅两套主题
 - 封面 / 头像统一按展示尺寸请求（网易云 `param=WxH`），不再拉整张原图
 

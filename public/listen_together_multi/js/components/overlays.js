@@ -55,6 +55,41 @@
       template: '#tpl-settings',
     },
 
+    'lt-social': {
+      template: '#tpl-social',
+      async mounted() {
+        const { defineSocialComponents, fetchPendants } = await import(
+          '/social/social-render.js'
+        )
+        defineSocialComponents()
+        await this.$nextTick()
+        const emoji = {
+          name: '心动',
+          url: 'https://p1.music.126.net/lxA285-v8jSvcJxD1YDjsg==/109951166368227986.gif',
+        }
+        const comment = this.$refs.socialComment
+        if (comment) {
+          comment.emojiMap = { 心动: emoji }
+          comment.comment = {
+            nickname: '一起听助手',
+            userId: '441738373',
+            content:
+              '这条评论由共享 Web Component 渲染，[心动] 和评论 Demo 互通。',
+            time: Date.now() - 2 * 60 * 1000,
+            likedCount: 18,
+            replyCount: 3,
+          }
+          fetchPendants(['441738373']).then((pendants) => {
+            if (pendants.get('441738373')) {
+              comment.pendant = pendants.get('441738373')
+            }
+          })
+        }
+        const sticker = this.$refs.socialSticker
+        if (sticker) sticker.sticker = emoji
+      },
+    },
+
     'lt-debug': {
       template: '#tpl-debug',
     },

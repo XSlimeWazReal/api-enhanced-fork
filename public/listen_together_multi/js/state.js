@@ -277,6 +277,7 @@
       inviteOpen: false,
       settingsOpen: false,
       debugOpen: false,
+      socialOpen: false,
       leaveMenuOpen: false,
       landingInfo: null,
       toasts: [],
