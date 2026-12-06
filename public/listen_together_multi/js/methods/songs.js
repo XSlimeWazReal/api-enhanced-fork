@@ -519,9 +519,10 @@
       } else {
         this._followActive = false
         this._pendingSeek = null
-        if (audio && Number.isFinite(audio.currentTime)) {
-          this.audioCurrentTime = audio.currentTime
-        }
+        // 切换开关不再从 audio.currentTime 回写进度条。移动端音源可能
+        // 还在 loading 且 currentTime 暂时为 0，回写会让进度条闪到 0s。
+        this._lastFollowAt = 0
+        this._hardSeekSettleUntil = 0
         this.message = '自动跟随已打开'
         this.updateAudioFollow()
       }
