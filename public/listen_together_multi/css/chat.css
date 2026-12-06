@@ -111,11 +111,9 @@
 }
 
 .lt-msg__avatar {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  object-fit: cover;
-  background: var(--lt-surface-3);
+  width: 36px;
+  height: 36px;
+  --social-avatar-size: 36px;
   flex: 0 0 auto;
   margin-top: 16px;
 }
@@ -566,16 +564,33 @@
   background: var(--lt-surface-3);
 }
 
-.lt-mentions__item img,
-.lt-mentions__item .lt-avatar-fallback {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
+.lt-mentions__avatar {
+  width: 30px;
+  height: 30px;
+  --social-avatar-size: 30px;
+  flex: 0 0 auto;
 }
 
 /* ==========================================================================
    表情面板
    ========================================================================== */
+
+.lt-composer__picker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 9px;
+}
+
+.lt-composer__picker-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.lt-composer__picker .lt-emoji {
+  margin-bottom: 0;
+}
 
 .lt-emoji {
   display: flex;
@@ -621,6 +636,39 @@
   scrollbar-width: none;
 }
 
+.lt-emoji__tabs--icons {
+  justify-content: center;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--lt-line);
+}
+
+.lt-emoji__tab--icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 4px;
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+.lt-emoji__tab--icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.lt-emoji__tab--icon span {
+  color: var(--lt-text-2);
+  font-size: 11px;
+}
+
+.lt-emoji__tab--icon.is-active {
+  background: var(--lt-surface-3);
+}
+
 .lt-emoji__tabs::-webkit-scrollbar {
   display: none;
 }
@@ -628,7 +676,6 @@
 .lt-emoji__tab {
   flex: 0 0 auto;
   height: 26px;
-  padding: 0 10px;
   border-radius: var(--lt-r-full);
   color: var(--lt-text-3);
   font-size: 11.5px;
@@ -647,6 +694,14 @@
   max-height: 268px;
   overflow-y: auto;
   padding: 2px;
+}
+
+.lt-emoji__grid--text {
+  grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
+  gap: 4px;
+  max-height: 250px;
+  align-content: start;
+  grid-auto-rows: 46px;
 }
 
 .lt-emoji__cell-wrap {
@@ -694,32 +749,24 @@
 }
 
 .lt-emoji__cell.is-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  aspect-ratio: auto;
-  min-height: 64px;
-  padding: 4px 2px;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  min-height: 0;
+  padding: 5px;
 }
 
 .lt-emoji__cell.is-text img {
-  width: auto;
-  height: 34px;
-  max-width: calc(100% - 4px);
-  flex: 0 0 auto;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
   object-fit: contain;
   padding: 1px;
   box-sizing: content-box;
 }
 
 .lt-emoji__cell.is-text span {
-  max-width: 100%;
-  overflow: hidden;
-  color: var(--lt-text-3);
-  font-size: 9.5px;
-  line-height: 1.2;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: none;
 }
 
 .lt-emoji__remove {

@@ -107,6 +107,17 @@
   )
   app.config.compilerOptions.isCustomElement = (tag) =>
     String(tag).startsWith('social-')
+  let socialEmojiMaps = null
+  import('/social/social-render.js')
+    .then((mod) => {
+      mod.defineSocialComponents()
+      socialEmojiMaps = {
+        emoji: mod.EMOJI_TEXT_EMOJI,
+        doudou: mod.DOUDUO_TEXT_EMOJI,
+      }
+      if (window.LT.vm) window.LT.vm.socialEmojiMaps = socialEmojiMaps
+    })
+    .catch((error) => console.warn('[social] components unavailable', error))
 
   Object.entries(components || {}).forEach(([name, definition]) => {
     app.component(name, Object.assign({}, shared, definition))
@@ -115,6 +126,7 @@
   try {
     const vm = app.mount('#app')
     window.LT.vm = vm
+    if (socialEmojiMaps) vm.socialEmojiMaps = socialEmojiMaps
     if (LT.lifecycle) {
       LT.lifecycle.install(vm)
       if (LT.MOCK) {

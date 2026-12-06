@@ -38,6 +38,9 @@
       const next = !this.stickerPanelOpen
       this.stickerPanelOpen = next
       this.emojiPickerOpen = false
+      if (next && !this.activeTextEmojiGroupId && this.textEmojiGroups.length) {
+        this.activeTextEmojiGroupId = this.textEmojiGroups[0].id
+      }
       if (next) this.ensureStickerGroups().catch(() => {})
     },
 
@@ -46,6 +49,32 @@
       this.emojiPickerOpen = next
       this.stickerPanelOpen = false
       if (next) this.fetchEmojiCatalog().catch(() => {})
+    },
+
+    toggleComposerPanel() {
+      if (this.stickerPanelOpen || this.emojiPickerOpen) {
+        this.stickerPanelOpen = false
+        this.emojiPickerOpen = false
+        return
+      }
+      this.stickerPanelOpen = true
+      this.emojiPickerOpen = false
+      if (!this.activeTextEmojiGroupId && this.textEmojiGroups.length) {
+        this.activeTextEmojiGroupId = this.textEmojiGroups[0].id
+      }
+      this.ensureStickerGroups().catch(() => {})
+    },
+
+    switchComposerPanel(tab) {
+      if (tab === 'emoji') {
+        this.stickerPanelOpen = false
+        this.emojiPickerOpen = true
+        this.fetchEmojiCatalog().catch(() => {})
+      } else {
+        this.emojiPickerOpen = false
+        this.stickerPanelOpen = true
+        this.ensureStickerGroups().catch(() => {})
+      }
     },
 
     async ensureStickerGroups(force = false) {
@@ -74,6 +103,14 @@
             id: String(group.id),
             name: group.name || '表情',
             edit: group.edit === true,
+            icon:
+              (group.tabIconId &&
+                this.normalizeSticker({
+                  emojiName: group.name,
+                  picId: group.tabIconId,
+                })?.emojiImgUrl) ||
+              group.icon ||
+              '',
           }))
         this.stickerGroups = groups
         if (!groups.some((group) => group.id === this.stickerGroupId))
@@ -111,10 +148,17 @@
 
     async setStickerGroup(groupId) {
       const id = String(groupId || '')
-      if (!id || id === this.stickerGroupId) return
+      if (!id) return
+      this.activeTextEmojiGroupId = ''
       this.stickerGroupId = id
       this.stickerGroupStickers = []
       await this.loadStickerGroup(id)
+    },
+
+    selectTextEmojiGroup(groupId) {
+      this.activeTextEmojiGroupId = String(groupId || '')
+      this.stickerPanelOpen = true
+      this.emojiPickerOpen = false
     },
 
     async ensureCloudStickers(force = false, append = false) {

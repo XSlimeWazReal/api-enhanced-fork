@@ -253,7 +253,9 @@
           serverExt = {}
         }
       }
-      const text = body.mainStateText || body.text || ''
+      // text 才是完整原文；mainStateText 在系统消息里可能用占位符
+      // （例如把歌名替换成用户名），不能作为首选。
+      const text = body.text || body.mainStateText || ''
       let emoji =
         item.emoji ||
         item.clientExt?.emoji ||

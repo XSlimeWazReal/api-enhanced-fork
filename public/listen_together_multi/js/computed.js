@@ -268,6 +268,42 @@
       return result
     },
 
+    textEmojiGroups() {
+      const maps = this.socialEmojiMaps || {}
+      const groups = []
+      if (maps.emoji) {
+        groups.push({
+          id: 'emoji',
+          name: 'emoji',
+          icon: '/social/duoduo/emoji.png',
+          emojis: Object.entries(maps.emoji).map(([name, url]) => ({
+            emojiName: name,
+            emojiImgUrl: url,
+          })),
+        })
+      }
+      if (maps.doudou) {
+        groups.push({
+          id: 'doudou',
+          name: '多多西西',
+          icon: '/social/duoduo/dxemoji.png',
+          emojis: Object.entries(maps.doudou).map(([name, url]) => ({
+            emojiName: name,
+            emojiImgUrl: url,
+          })),
+        })
+      }
+      return groups
+    },
+
+    activeTextEmojiGroup() {
+      return (
+        this.textEmojiGroups.find(
+          (group) => group.id === this.activeTextEmojiGroupId,
+        ) || null
+      )
+    },
+
     myStickers() {
       const result = []
       const seen = new Set()

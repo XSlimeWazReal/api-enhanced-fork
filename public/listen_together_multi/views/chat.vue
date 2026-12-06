@@ -62,15 +62,12 @@
               @pointercancel="onMessagePointerCancel()"
             >
               <template v-if="!msg.isSystem">
-                <img
-                  v-if="msg.avatarUrl"
-                  :src="img(msg.avatarUrl, 72)"
+                <social-avatar
                   class="lt-msg__avatar"
-                  alt=""
-                />
-                <span v-else class="lt-msg__avatar lt-msg__avatar-fallback"
-                  >{{ initialOf(msg.nickname) }}</span
-                >
+                  :src="msg.avatarUrl"
+                  :name="msg.nickname"
+                  size="36"
+                ></social-avatar>
               </template>
               <div class="lt-msg__body">
                 <div v-if="showMsgName(mi)" class="lt-msg__name">
@@ -101,6 +98,12 @@
                         ></i>
                       </button>
                     </span>
+                  </template>
+                  <template v-else-if="msg.text && !msg.text.includes('@')">
+                    <social-text
+                      :text="msg.text"
+                      :emoji-map="emojiByName"
+                    ></social-text>
                   </template>
                   <template v-else-if="msg.text">
                     <span v-html="formatMessageText(msg.text)"></span>
@@ -158,11 +161,8 @@
           <lt-sticker
             v-if="stickerPanelOpen"
             @sticker="sendSticker"
-          ></lt-sticker>
-          <lt-emoji
-            v-if="emojiPickerOpen"
             @insert="insertEmojiToken"
-          ></lt-emoji>
+          ></lt-sticker>
 
           <div
             v-if="mentionOpen && mentionCandidates.length"
@@ -175,10 +175,12 @@
               :class="{ 'is-active': ui === mentionIndex }"
               @pointerdown.prevent="applyMention(u)"
             >
-              <img v-if="u.avatar" :src="img(u.avatar, 96)" alt="" />
-              <span v-else class="lt-avatar-fallback"
-                >{{ initialOf(u.nickname) }}</span
-              >
+              <social-avatar
+                class="lt-mentions__avatar"
+                :src="u.avatar"
+                :name="u.nickname"
+                size="30"
+              ></social-avatar>
               <span>{{ u.nickname || '听友' }}</span>
             </button>
           </div>
@@ -230,21 +232,9 @@
             <button
               class="lt-icon-btn"
               :class="{ 'is-active': stickerPanelOpen }"
-              title="贴纸表情"
-              :disabled="!roomInfo.chatRoomId"
-              @click="toggleStickerPanel"
-            >
-              <i
-                class="lt-icon fa-solid fa-note-sticky"
-                aria-hidden="true"
-              ></i>
-            </button>
-            <button
-              class="lt-icon-btn"
-              :class="{ 'is-active': emojiPickerOpen }"
-              title="文字表情"
+              title="表情与贴纸"
               :disabled="!roomInfo.chatRoomId || emojiPreviewEnabled"
-              @click="toggleEmojiPanel"
+              @click="toggleComposerPanel"
             >
               <i class="lt-icon fa-solid fa-face-smile" aria-hidden="true"></i>
             </button>
