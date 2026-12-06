@@ -679,6 +679,21 @@
       }
     },
 
+    handleRoomInvalid(message) {
+      if (!this.roomInfo.roomId) return
+      const roomId = this.roomInfo.roomId
+      log('warn', 'Room', '一起听已失效: ' + String(message || '需要重新匹配'))
+      this.message =
+        '一起听已失效：' + (message || '请重新发起匹配')
+      this.toast(this.message, 'warn', 4000)
+      this.stopPolling()
+      if (this.lifecycleSend) {
+        this.lifecycleSend('ROOM_CLOSED', { roomId })
+      } else {
+        this.resetLocalState()
+      }
+    },
+
     async heartbeat() {
       const roomId = this.roomInfo.roomId
       if (!roomId) return
@@ -723,11 +738,20 @@
             this.resetLocalState()
             this.message = '房间已关闭'
           }
+        } else if (res.data.code === 488) {
+          this.handleRoomInvalid(res.data.message)
         } else {
           this.consecutiveFailures++
           this.checkFailures()
         }
       } catch (e) {
+        if (
+          e.response?.status === 488 ||
+          e.response?.data?.code === 488
+        ) {
+          this.handleRoomInvalid(e.response?.data?.message)
+          return
+        }
         this.consecutiveFailures++
         this.checkFailures()
       }
@@ -817,6 +841,10 @@
         })
         // 退出 / 重新匹配 / 换房后，旧响应不能重新把房间「恢复」出来
         if (generation !== this.pollGeneration) return false
+        if (res.data.code === 488) {
+          this.handleRoomInvalid(res.data.message)
+          return false
+        }
         if (res.data.code === 200 && res.data.data) {
           this.consecutiveFailures = 0
           await this.applyStatus(res.data.data)
@@ -825,6 +853,13 @@
           return true
         }
       } catch (e) {
+        if (
+          e.response?.status === 488 ||
+          e.response?.data?.code === 488
+        ) {
+          this.handleRoomInvalid(e.response?.data?.message)
+          return false
+        }
         this.consecutiveFailures++
         this.checkFailures()
       } finally {

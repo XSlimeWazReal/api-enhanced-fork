@@ -117,7 +117,7 @@ pnpm exec mocha -r intelli-espower-loader -t 60000 test/listentogether-fsm.test.
   - 聊天室消息 → 直接增量并入列表：普通文本用 body#3；**互动消息**（`serverExt.msgType = 1`，如点赞/顶歌）取 `imChatRoomMsgBody.mainStateText`，按「房间互动」居中展示并带歌曲卡片；只有正文为空（body#3 只有空格）时才忽略，且**不再因此触发历史拉取**
 - **IM 连接后停止聊天历史轮询**：聊天消息直接增量并入列表（含 latin1 乱码还原），解析失败才回退一次历史拉取；IM 断开后自动恢复轮询
 - 重新匹配 / 退出房间时会先换一代 IM 连接（旧连接的回调全部失效），新房间的 `chatRoomId` 到达后自动重连，不会出现「还在旧聊天室」的情况
-- HTTP 轮询（心跳 / 状态）保留为断线兜底，IM 断开不影响可用性
+- HTTP 轮询（心跳 / 状态）保留为断线兜底；heartbeat/status 返回 488「一起听已失效」时会清理房间并提示重新匹配，IM 断开不影响可用性
 
 **其他**
 
