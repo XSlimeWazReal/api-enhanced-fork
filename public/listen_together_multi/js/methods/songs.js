@@ -630,10 +630,12 @@
       if (this._followActive) {
         const target = Math.max(0.5, Math.min(2, 1 - drift / 1500))
         const current = Number(audio.playbackRate) || 1
-        // 低通 + 0.01 量化，避免每次 timeupdate 都把倍速大幅跳变。
-        let rate = Math.round((current + (target - current) * 0.3) * 100) / 100
+        // 每次最多变化 0.03x；移动端 timeupdate/ratechange 的调度不规律，
+        // 只做低通仍可能一次跨很大，这里用硬性斜率限制。
+        const step = Math.max(-0.03, Math.min(0.03, target - current))
+        let rate = Math.round((current + step) * 100) / 100
         if (Math.abs(rate - 1) < 0.02) rate = 1
-        if (Math.abs(rate - current) < 0.01) rate = current
+        if (Math.abs(rate - current) < 0.005) rate = current
         audio.playbackRate = rate
         this.audioRate = rate
       } else {
