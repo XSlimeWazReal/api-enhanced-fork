@@ -666,21 +666,15 @@
         if (delay) {
           await new Promise((resolve) => setTimeout(resolve, delay))
         }
-        const optimistic = this._optimisticSwitch
         if (
           !this.roomInfo.roomId ||
-          (!optimistic && Number(this.playingInfo.songId) !== target)
+          Number(this.playingInfo.songId) !== target
         ) {
           return
         }
         this.lastHeartbeatTime = Date.now()
         await this.heartbeat()
-        if (
-          !this._optimisticSwitch &&
-          Number(this.playingInfo.songId) !== target
-        ) {
-          return
-        }
+        if (Number(this.playingInfo.songId) !== target) return
       }
     },
 
@@ -990,15 +984,6 @@
     applyPlayInfo(playInfo, sampledAt) {
       if (!playInfo || !playInfo.playSong) return
       const ps = playInfo.playSong
-      if (this._optimisticSwitch) {
-        const serverSongId = Number(ps.songId) || 0
-        if (serverSongId === Number(this._optimisticSwitch.from)) {
-          // 客户端已经先切到下一首，服务端还没推进；先保留本地乐观状态。
-          return
-        }
-        this._optimisticSwitch = null
-      }
-
       if (ps.songRcmdUid && Number(ps.songRcmdUid) > 0) {
         if (!this.userNameCache[String(ps.songRcmdUid)]) {
           this.ensureUserNames([Number(ps.songRcmdUid)]).catch(() => {})

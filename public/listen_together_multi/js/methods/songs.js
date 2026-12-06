@@ -444,12 +444,6 @@
       this._followActive = false
       this.audioRate = 1
       this.audioCurrentTime = value
-      // 音源还没加载到可 seek 的状态时，先把目标存下来；metadata /
-      // timeupdate 到达后再应用，避免被 onloadedmetadata 里的服务端进度覆盖。
-      this._pendingSeek = {
-        songId: Number(this.playingInfo.songId) || 0,
-        value,
-      }
       if (audio) {
         audio.playbackRate = 1
         if (audio.src && audio.readyState >= 1) {
@@ -458,7 +452,6 @@
           } catch (e) {}
         }
       }
-      this._driftSamples = []
       this.audioDrift = value * 1000 - this.serverProgressNow()
       this.message = '已关闭自动跟随'
     },
@@ -513,39 +506,24 @@
         this.message = '当前没有可对齐的播放音频'
         return
       }
-      const songId = Number(this.playingInfo.songId) || 0
-      const targetMs = this.serverProgressNow()
-      const duration =
-        Number.isFinite(audio.duration) && audio.duration > 0
-          ? audio.duration
-          : Number(this.progressMax) || 0
-      const value = Math.max(
-        0,
-        Math.min(targetMs / 1000, duration || Infinity),
-      )
-      this._pendingSeek = { songId, value }
-      this._lastHardSeekSongId = ''
-      this._lastHardSeekAt = 0
-      this._hardSeekHistory = []
-      this._hardSeekSettleUntil = Date.now() + 1500
-      this._lastFollowAt = 0
-      this._driftSamples = []
-      this.audioDrift = 0
+      const serverMs = this.serverProgressNow()
+      if (!Number.isFinite(serverMs) || serverMs <= 0) {
+        this.message = '还没有可用的房间进度'
+        return
+      }
+      const value = Math.max(0, serverMs / 1000)
+      this._pendingSeek = null
       this.audioRate = 1
       audio.playbackRate = 1
-      if (audio.readyState >= 1) {
-        try {
-          audio.currentTime = value
-          this.audioCurrentTime = value
-          this._pendingSeek = null
-        } catch (e) {}
-      } else {
+      try {
+        audio.currentTime = value
         this.audioCurrentTime = value
+        this.audioDrift = 0
+        if (audio.paused && !this.localPaused) audio.play().catch(() => {})
+        this.message = '已对齐到房间进度'
+      } catch (e) {
+        this.message = '对齐失败，请稍后再试'
       }
-      if (audio.paused && !this.localPaused) {
-        audio.play().catch(() => {})
-      }
-      this.message = '已对齐到房间进度'
     },
 
     toggleAudioFollow() {
@@ -620,18 +598,6 @@
       this.audioServerProgress = serverMs
       this.recordAudioDrift(localMs - serverMs)
 
-      // 硬 seek 后浏览器（尤其移动端）可能还会补发旧 timeupdate，
-      // 给一个短暂 settle 窗口，避免同一轮反复 seek。
-      if (
-        this._hardSeekSettleUntil &&
-        Date.now() < this._hardSeekSettleUntil
-      ) {
-        this._followActive = false
-        this.audioRate = 1
-        if (audio.playbackRate !== 1) audio.playbackRate = 1
-        return
-      }
-
       if (
         !this.audioFollow ||
         audio.paused ||
@@ -657,28 +623,8 @@
           if (audio.playbackRate !== 1) audio.playbackRate = 1
           return
         }
-        const history = (this._hardSeekHistory || []).filter(
-          (at) => now - at < 10000,
-        )
-        history.push(now)
-        this._hardSeekHistory = history
-        if (history.length > 3) {
-          this.audioFollow = false
-          safeStorage.set('lt_audio_follow', '0')
-          this._followActive = false
-          this.audioRate = 1
-          if (audio.playbackRate !== 1) audio.playbackRate = 1
-          this.message = '进度异常，已关闭自动跟随'
-          log(
-            'warn',
-            'Audio',
-            '短时间内硬 seek 过多，已关闭自动跟随，请检查服务端进度',
-          )
-          return
-        }
         this._lastHardSeekSongId = songKey
         this._lastHardSeekAt = now
-        this._hardSeekSettleUntil = now + 1500
         this._pendingSeek = null
         this._driftSamples = []
         try {
@@ -855,6 +801,41 @@
       return true
     },
 
+    clearServerSongEnd() {
+      if (this._serverEndTimer) clearTimeout(this._serverEndTimer)
+      this._serverEndTimer = 0
+      this._serverEndSongId = 0
+    },
+
+    scheduleServerSongEnd() {
+      const songId = Number(this.playingInfo.songId) || 0
+      const audio = document.getElementById('player')
+      const duration =
+        Number(this.playingInfo.duration) ||
+        (Number.isFinite(audio?.duration) && audio.duration > 0
+          ? audio.duration
+          : 0)
+      if (!songId || !duration || !this.roomInfo.roomId) return
+      if (this._serverEndSongId === songId) return
+      const remain = duration * 1000 - this.serverProgressNow()
+      if (remain > 10 * 60 * 1000) return
+      this.clearServerSongEnd()
+      this._serverEndSongId = songId
+      this._serverEndTimer = setTimeout(
+        () => {
+          this._serverEndTimer = 0
+          if (
+            !this.roomInfo.roomId ||
+            Number(this.playingInfo.songId) !== songId
+          ) {
+            return
+          }
+          this.syncAfterPlaybackEnd(songId).catch(() => {})
+        },
+        Math.max(250, remain + 250),
+      )
+    },
+
     prefetchNextAudio() {
       const next = this.playingInfo.nextSongs?.[0]
       const sid = Number(next?.songId) || 0
@@ -951,7 +932,6 @@
           audio.currentTime = Math.max(0, seekTo)
           this.audioCurrentTime = Math.max(0, seekTo)
         } catch (e) {}
-        this.applyPendingSeek()
         audio
           .play()
           .then(() => {
