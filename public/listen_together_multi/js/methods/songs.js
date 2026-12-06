@@ -628,7 +628,12 @@
       else if (wasActive && abs < 120) this._followActive = false
 
       if (this._followActive) {
-        const rate = Math.max(0.5, Math.min(2, 1 - drift / 1500))
+        const target = Math.max(0.5, Math.min(2, 1 - drift / 1500))
+        const current = Number(audio.playbackRate) || 1
+        // 低通 + 0.01 量化，避免每次 timeupdate 都把倍速大幅跳变。
+        let rate = Math.round((current + (target - current) * 0.3) * 100) / 100
+        if (Math.abs(rate - 1) < 0.02) rate = 1
+        if (Math.abs(rate - current) < 0.01) rate = current
         audio.playbackRate = rate
         this.audioRate = rate
       } else {
