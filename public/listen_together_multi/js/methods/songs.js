@@ -603,7 +603,7 @@
       }
 
       const drift = this.audioDrift
-      if (Math.abs(drift) > 1000) {
+      if (Math.abs(drift) > 10000) {
         const songKey = String(this.playingInfo.songId || '')
         const now = Date.now()
         if (
@@ -659,33 +659,10 @@
         return
       }
 
-      const abs = Math.abs(drift)
-      const wasActive = !!this._followActive
-      if (!wasActive && abs > 300) this._followActive = true
-      else if (wasActive && abs < 120) this._followActive = false
-
-      if (this._followActive) {
-        const now = Date.now()
-        // 移动端 timeupdate/play/pause 可能在同一轮事件里连续触发，
-        // 只按“每次事件最多 0.03x”仍会瞬间累积；再限一次时间窗。
-        if (!this._lastRateApplyAt || now - this._lastRateApplyAt >= 120) {
-          const target = Math.max(0.5, Math.min(2, 1 - drift / 1500))
-          const current = Number(audio.playbackRate) || 1
-          const step = Math.max(-0.03, Math.min(0.03, target - current))
-          let rate = Math.round((current + step) * 100) / 100
-          if (Math.abs(rate - 1) < 0.02) rate = 1
-          if (Math.abs(rate - current) < 0.005) rate = current
-          audio.playbackRate = rate
-          this.audioRate = rate
-          this._lastRateApplyAt = now
-        } else {
-          this.audioRate = Number(audio.playbackRate) || 1
-        }
-      } else {
-        if (audio.playbackRate !== 1) audio.playbackRate = 1
-        this.audioRate = 1
-        this._lastRateApplyAt = 0
-      }
+      // 官方客户端允许十几秒的误差；小偏差不碰倍速，只在大偏差时硬 seek。
+      this._followActive = false
+      if (audio.playbackRate !== 1) audio.playbackRate = 1
+      this.audioRate = 1
     },
 
     onVolumeInput(event) {
