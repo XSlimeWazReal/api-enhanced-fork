@@ -489,9 +489,10 @@
     },
 
     serverProgressNow() {
-      const base = Number(this._serverPlayedMs || 0)
-      const sampledAt = Number(this._serverSampledAt || 0)
-      if (!sampledAt) return Math.max(0, base)
+      const base =
+        Number(this._serverPlayedMs || 0) ||
+        Number(this.playingInfo.playedTime || 0) * 1000
+      const sampledAt = Number(this._serverSampledAt || 0) || Date.now()
       const duration =
         (Number(this.audioDuration) || Number(this.playingInfo.duration) || 0) *
         1000
@@ -500,30 +501,72 @@
       return Math.max(0, value)
     },
 
-    alignAudio() {
+    applyPendingAlign() {
+      const pending = this._pendingAlign
+      if (!pending) return false
       const audio = document.getElementById('player')
-      if (!audio || !audio.src || !this.roomInfo.roomId) {
+      const songId = Number(this.playingInfo.songId) || 0
+      if (!audio || Number(pending.songId) !== songId) {
+        this._pendingAlign = null
+        return false
+      }
+      if (!audio.src || audio.readyState < 1) return false
+      try {
+        audio.currentTime = Math.max(0, Number(pending.value) || 0)
+        this.audioCurrentTime = audio.currentTime
+        this.audioDrift = 0
+        this._pendingAlign = null
+        return true
+      } catch (e) {
+        return false
+      }
+    },
+
+    async alignAudio() {
+      const audio = document.getElementById('player')
+      if (!audio || !this.roomInfo.roomId) {
         this.message = '当前没有可对齐的播放音频'
         return
       }
-      const serverMs = this.serverProgressNow()
+      let serverMs = this.serverProgressNow()
+      if (!Number.isFinite(serverMs) || serverMs <= 0) {
+        // 还没有心跳样本时先补一次，避免把对齐目标算成 0。
+        await this.heartbeat().catch(() => {})
+        serverMs = this.serverProgressNow()
+      }
       if (!Number.isFinite(serverMs) || serverMs <= 0) {
         this.message = '还没有可用的房间进度'
         return
       }
-      const value = Math.max(0, serverMs / 1000)
-      this._pendingSeek = null
+      const songId = Number(this.playingInfo.songId) || 0
+      const duration =
+        Number.isFinite(audio.duration) && audio.duration > 0
+          ? audio.duration
+          : Number(this.progressMax) || 0
+      const value = Math.max(
+        0,
+        Math.min(serverMs / 1000, duration || Infinity),
+      )
+      this._lastHardSeekSongId = ''
+      this._lastHardSeekAt = 0
+      this._lastFollowAt = 0
+      this._followActive = false
       this.audioRate = 1
       audio.playbackRate = 1
-      try {
-        audio.currentTime = value
-        this.audioCurrentTime = value
-        this.audioDrift = 0
-        if (audio.paused && !this.localPaused) audio.play().catch(() => {})
-        this.message = '已对齐到房间进度'
-      } catch (e) {
-        this.message = '对齐失败，请稍后再试'
+      if (audio.src && audio.readyState >= 1) {
+        try {
+          audio.currentTime = value
+          this.audioCurrentTime = value
+          this.audioDrift = 0
+          this._pendingAlign = null
+          if (audio.paused && !this.localPaused) audio.play().catch(() => {})
+          this.message = '已对齐到房间进度'
+          return
+        } catch (e) {}
       }
+      this._pendingAlign = { songId, value }
+      this.audioCurrentTime = value
+      this.message = '等待音源加载后对齐'
     },
 
     toggleAudioFollow() {
@@ -932,6 +975,7 @@
           audio.currentTime = Math.max(0, seekTo)
           this.audioCurrentTime = Math.max(0, seekTo)
         } catch (e) {}
+        this.applyPendingAlign()
         audio
           .play()
           .then(() => {

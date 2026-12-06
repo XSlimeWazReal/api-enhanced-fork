@@ -140,6 +140,7 @@
       audio.volume = this.audioVolume
       const syncAudio = () => {
         if (this.audioSwitching) return
+        if (this.applyPendingAlign) this.applyPendingAlign()
         this.audioCurrentTime = Number(audio.currentTime) || 0
         this.audioDuration =
           Number.isFinite(audio.duration) && audio.duration > 0

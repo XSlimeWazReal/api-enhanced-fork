@@ -511,6 +511,7 @@
       this._preEndHeartbeatSongId = 0
       this._optimisticSwitch = null
       this._pendingSeek = null
+      this._pendingAlign = null
       this._heartbeatRtts = []
       this._heartbeatOutbounds = []
       this._driftSamples = []

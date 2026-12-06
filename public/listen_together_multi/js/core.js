@@ -133,7 +133,7 @@
 
   /* ---------------- 时间常量 ---------------- */
 
-  const HEARTBEAT_INTERVAL = 5000
+  const HEARTBEAT_INTERVAL = 4000
   const STATUS_INTERVAL = 30000
   const MATCH_POLL_INTERVAL = 2000
   const CHAT_INTERVAL = 5000
