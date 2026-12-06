@@ -458,6 +458,7 @@
           } catch (e) {}
         }
       }
+      this._driftSamples = []
       this.audioDrift = value * 1000 - this.serverProgressNow()
       this.message = '已关闭自动跟随'
     },
@@ -526,6 +527,22 @@
       }
     },
 
+    recordAudioDrift(rawDrift) {
+      const raw = Number(rawDrift) || 0
+      // 偏移是有符号量，不能直接用几何平均；这里用最近 5 次的中位数
+      // 抵抗网络抖动。超过 2s 视为真实跳变，立即丢弃历史。
+      if (!this._driftSamples) this._driftSamples = []
+      if (Math.abs(raw) > 2000) this._driftSamples = []
+      this._driftSamples.push(raw)
+      this._driftSamples = this._driftSamples.slice(-5)
+      const sorted = this._driftSamples.slice().sort((a, b) => a - b)
+      const mid = Math.floor(sorted.length / 2)
+      this.audioDrift =
+        sorted.length % 2
+          ? sorted[mid]
+          : (sorted[mid - 1] + sorted[mid]) / 2
+    },
+
     updateAudioFollow() {
       const audio = document.getElementById('player')
       if (!audio || !audio.src || !this.roomInfo.roomId) {
@@ -554,7 +571,7 @@
       const localMs =
         (Number.isFinite(audio.currentTime) ? audio.currentTime : 0) * 1000
       this.audioServerProgress = serverMs
-      this.audioDrift = localMs - serverMs
+      this.recordAudioDrift(localMs - serverMs)
 
       if (
         !this.audioFollow ||
@@ -584,6 +601,7 @@
         this._lastHardSeekSongId = songKey
         this._lastHardSeekAt = now
         this._pendingSeek = null
+        this._driftSamples = []
         try {
           audio.currentTime = serverMs / 1000
         } catch (e) {}
@@ -754,6 +772,7 @@
       this._followActive = false
       this.audioRate = 1
       this._pendingSeek = null
+      this._driftSamples = []
       log('info', 'Audio', '客户端提前切换到下一首 ' + nextId)
       this.loadAudioForSong(nextId, 0).catch(() => {})
       this.fetchSongDetail(nextId)

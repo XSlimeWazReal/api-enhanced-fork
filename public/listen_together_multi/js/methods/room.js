@@ -507,6 +507,9 @@
       this._preEndHeartbeatSongId = 0
       this._optimisticSwitch = null
       this._pendingSeek = null
+      this._heartbeatRtts = []
+      this._heartbeatOutbounds = []
+      this._driftSamples = []
       clearTimeout(this.matchTimeoutTimer)
       clearTimeout(this._imStatusTimer)
       clearTimeout(this._imQueueTimer)
@@ -590,17 +593,29 @@
     recordHeartbeatTiming(data, clientSentAt, clientReceivedAt) {
       const rtt = Number(clientReceivedAt) - Number(clientSentAt)
       if (Number.isFinite(rtt) && rtt > 0) {
-        this.heartbeatRttMs = this.heartbeatRttMs
-          ? Math.round(this.heartbeatRttMs * 0.7 + rtt * 0.3)
-          : Math.round(rtt)
+        if (!this._heartbeatRtts) this._heartbeatRtts = []
+        this._heartbeatRtts.push(rtt)
+        this._heartbeatRtts = this._heartbeatRtts.slice(-7)
+        const geo = Math.exp(
+          this._heartbeatRtts.reduce((sum, value) => sum + Math.log(value), 0) /
+            this._heartbeatRtts.length,
+        )
+        this.heartbeatRttMs = Math.max(1, Math.round(geo))
       }
       const serverSentAt = Number(data?.heartbeatRequestSentAt) || 0
       if (serverSentAt) {
         const outbound = serverSentAt - clientSentAt
         if (outbound >= 0 && outbound < 5000) {
-          this.heartbeatOutboundMs = this.heartbeatOutboundMs
-            ? Math.round(this.heartbeatOutboundMs * 0.7 + outbound * 0.3)
-            : Math.round(outbound)
+          if (!this._heartbeatOutbounds) this._heartbeatOutbounds = []
+          this._heartbeatOutbounds.push(outbound)
+          this._heartbeatOutbounds = this._heartbeatOutbounds.slice(-7)
+          const geo = Math.exp(
+            this._heartbeatOutbounds.reduce(
+              (sum, value) => sum + Math.log(Math.max(1, value)),
+              0,
+            ) / this._heartbeatOutbounds.length,
+          )
+          this.heartbeatOutboundMs = Math.max(0, Math.round(geo))
         }
       }
     },
@@ -1022,6 +1037,7 @@
       this._lastHardSeekSongId = ''
       this._lastHardSeekAt = 0
       this._preEndHeartbeatSongId = 0
+      this._driftSamples = []
       if (this._nextAudioPrefetch?.songId !== Number(ps.songId)) {
         this._nextAudioPrefetch = null
       }
