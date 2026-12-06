@@ -273,6 +273,11 @@
         this.toggleAudioFollow()
         return
       }
+      if (event.key === 'a' || event.key === 'A') {
+        event.preventDefault()
+        this.alignAudio()
+        return
+      }
       if (event.key === '?') {
         this.settingsOpen = !this.settingsOpen
       }

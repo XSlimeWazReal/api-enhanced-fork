@@ -106,6 +106,14 @@
                 >偏移 {{ audioDriftText }}</span
               >
               <span class="lt-follow__rate">{{ audioRateText }}</span>
+              <button
+                class="lt-follow__align"
+                type="button"
+                title="立即对齐到房间进度（A）"
+                @click="alignAudio"
+              >
+                对齐
+              </button>
             </div>
           </div>
         </div>

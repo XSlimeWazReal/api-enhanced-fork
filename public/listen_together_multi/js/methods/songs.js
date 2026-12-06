@@ -507,6 +507,47 @@
       return Math.max(0, value)
     },
 
+    alignAudio() {
+      const audio = document.getElementById('player')
+      if (!audio || !audio.src || !this.roomInfo.roomId) {
+        this.message = '当前没有可对齐的播放音频'
+        return
+      }
+      const songId = Number(this.playingInfo.songId) || 0
+      const targetMs = this.serverProgressNow()
+      const duration =
+        Number.isFinite(audio.duration) && audio.duration > 0
+          ? audio.duration
+          : Number(this.progressMax) || 0
+      const value = Math.max(
+        0,
+        Math.min(targetMs / 1000, duration || Infinity),
+      )
+      this._pendingSeek = { songId, value }
+      this._lastHardSeekSongId = ''
+      this._lastHardSeekAt = 0
+      this._hardSeekHistory = []
+      this._hardSeekSettleUntil = Date.now() + 1500
+      this._lastFollowAt = 0
+      this._driftSamples = []
+      this.audioDrift = 0
+      this.audioRate = 1
+      audio.playbackRate = 1
+      if (audio.readyState >= 1) {
+        try {
+          audio.currentTime = value
+          this.audioCurrentTime = value
+          this._pendingSeek = null
+        } catch (e) {}
+      } else {
+        this.audioCurrentTime = value
+      }
+      if (audio.paused && !this.localPaused) {
+        audio.play().catch(() => {})
+      }
+      this.message = '已对齐到房间进度'
+    },
+
     toggleAudioFollow() {
       this.audioFollow = !this.audioFollow
       safeStorage.set('lt_audio_follow', this.audioFollow ? '1' : '0')
