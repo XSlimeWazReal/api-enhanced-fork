@@ -913,12 +913,6 @@
   color: var(--lt-accent-2);
 }
 
-.lt-follow__rate {
-  min-width: 38px;
-  color: var(--lt-text-3);
-  text-align: right;
-}
-
 .lt-follow__align {
   min-height: 24px;
   padding: 0 8px;

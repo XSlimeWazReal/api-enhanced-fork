@@ -129,9 +129,6 @@
       return 'is-ok'
     },
 
-    audioRateText() {
-      return (Number(this.audioRate) || 1).toFixed(2) + 'x'
-    },
 
     songName() {
       return (

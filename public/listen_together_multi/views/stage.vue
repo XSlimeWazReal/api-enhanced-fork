@@ -105,7 +105,6 @@
                 :class="audioDriftClass"
                 >偏移 {{ audioDriftText }}</span
               >
-              <span class="lt-follow__rate">{{ audioRateText }}</span>
               <button
                 class="lt-follow__align"
                 type="button"

@@ -25,8 +25,5 @@
       <div>登录后会从评论 / VIP 表情列表加载</div>
     </div>
 
-    <div class="lt-emoji__foot">
-      <span>Backspace 在表情后整块删除；复制/粘贴仍使用 [表情名]</span>
-    </div>
   </div>
 </template>
